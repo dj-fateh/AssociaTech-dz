@@ -123,22 +123,26 @@
         🔐 تسجيل الدخول إلى الفضاء المخصص
       </button>
 
-      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px; text-align:center;">
+      <div style="margin-top:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('demoCreds').classList.toggle('hidden')">
-          إظهار / إخفاء رموز الدخول التجريبية
+          رموز الدخول التجريبية
         </button>
-        <div id="demoCreds" class="hidden" style="margin-top:10px; text-align:right; background:#f8fafc; padding:12px; border-radius:10px; font-size:12px; border:1px solid var(--border);">
-          <div style="margin-bottom:6px;"><b>وضع الاختبار الشامل (كل الأدوار):</b> <code>admin</code> / <code>ADMIN-2026</code>
-            <button class="btn btn-purple btn-sm" onclick="quickFill('admin','ADMIN-2026')">تعبئة</button></div>
-          <div style="margin-bottom:6px;"><b>مكتب الجمعيات (DJS):</b> <code>DJS-04-BUREAU</code> / <code>DJS-04-8821</code>
-            <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-BUREAU','DJS-04-8821')">تعبئة</button></div>
-          <div style="margin-bottom:6px;"><b>مدير الشباب والرياضة:</b> <code>DJS-04-DIRECTOR</code> / <code>DIR-04-7777</code>
-            <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-DIRECTOR','DIR-04-7777')">تعبئة</button></div>
-          <div style="margin-bottom:6px;"><b>الإدارة المركزية (MJS):</b> <code>MJS-ADMIN</code> / <code>MJS-2026-1111</code>
-            <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-ADMIN','MJS-2026-1111')">تعبئة</button></div>
-          <div><b>الوزير المكلف:</b> <code>MJS-MINISTER</code> / <code>MIN-2026-9999</code>
-            <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-MINISTER','MIN-2026-9999')">تعبئة</button></div>
-        </div>
+        <button class="btn btn-warning btn-sm" onclick="resetToFreshDemoState()">
+          🔄 إعادة ضبط البيانات الجديدة
+        </button>
+      </div>
+
+      <div id="demoCreds" class="hidden" style="margin-top:10px; text-align:right; background:#f8fafc; padding:12px; border-radius:10px; font-size:12px; border:1px solid var(--border);">
+        <div style="margin-bottom:6px;"><b>وضع الاختبار الشامل (كل الأدوار):</b> <code>admin</code> / <code>ADMIN-2026</code>
+          <button class="btn btn-purple btn-sm" onclick="quickFill('admin','ADMIN-2026')">تعبئة</button></div>
+        <div style="margin-bottom:6px;"><b>مكتب الجمعيات (DJS):</b> <code>DJS-04-BUREAU</code> / <code>DJS-04-8821</code>
+          <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-BUREAU','DJS-04-8821')">تعبئة</button></div>
+        <div style="margin-bottom:6px;"><b>مدير الشباب والرياضة:</b> <code>DJS-04-DIRECTOR</code> / <code>DIR-04-7777</code>
+          <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-DIRECTOR','DIR-04-7777')">تعبئة</button></div>
+        <div style="margin-bottom:6px;"><b>الإدارة المركزية (MJS):</b> <code>MJS-ADMIN</code> / <code>MJS-2026-1111</code>
+          <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-ADMIN','MJS-2026-1111')">تعبئة</button></div>
+        <div><b>الوزير المكلف:</b> <code>MJS-MINISTER</code> / <code>MIN-2026-9999</code>
+          <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-MINISTER','MIN-2026-9999')">تعبئة</button></div>
       </div>
     </div>
   </div>
@@ -153,6 +157,7 @@
       <div class="user-session-bar">
         <span id="cloudStatus" class="role-pill">⏳ جاري تهيئة Firebase...</span>
         <span id="userBadge" class="role-pill"></span>
+        <button class="btn btn-warning btn-sm" onclick="resetToFreshDemoState()">🔄 إعادة ضبط</button>
         <button class="btn btn-outline btn-sm" onclick="exportFullBackup()">💾 نسخة احتياطية</button>
         <button class="btn btn-danger btn-sm" onclick="logout()">خروج</button>
       </div>
@@ -343,7 +348,7 @@
             <div><label>المترشح</label><input id="candName" placeholder="مثال: عضو 6" /></div>
             <div><label>رقم NIN</label><input id="candNin" placeholder="18 رقماً" /></div>
             <div><label>البريد الإلكتروني للمترشح</label><input id="candEmail" type="email" placeholder="popip0001000@gmail.com" /></div>
-            <div><label>الهاتف</label><input id="candPhone" placeholder="06..." /></div>
+            <div><label>رقم الهاتف</label><input id="candPhone" placeholder="06..." /></div>
             <div>
               <label>المنصب المطلوب</label>
               <select id="candPosition">
@@ -386,7 +391,7 @@
             <div><label>صاحب الطعن</label><input id="appealName" placeholder="مثال: عضو 4" /></div>
             <div><label>رقم NIN</label><input id="appealNin" placeholder="18 رقماً" /></div>
             <div><label>البريد الإلكتروني لصاحب الطعن</label><input id="appealEmail" type="email" placeholder="popip0001000@gmail.com" /></div>
-            <div><label>الهاتف</label><input id="appealPhone" placeholder="06..." /></div>
+            <div><label>رقم الهاتف</label><input id="appealPhone" placeholder="06..." /></div>
             <div><label>مرفق الطعن (اختياري)</label><input id="appealFile" type="file" accept=".pdf,image/*,.doc,.docx" /></div>
           </div>
           <div style="margin-top:10px;">
@@ -569,13 +574,13 @@
     </div>
   </div>
 
-  <!-- نافذة إدخال / تأكيد مخصصة بديلة لـ prompt و alert -->
+  <!-- نافذة إدخال / تأكيد مخصصة -->
   <div id="actionModal" class="modal-backdrop hidden">
     <div class="modal" style="max-width:520px;">
       <h3 id="actionModalTitle" style="margin:0 0 8px; color:var(--primary);"></h3>
       <p id="actionModalDesc" style="margin:0 0 12px; font-size:13px; color:var(--muted);"></p>
       <div id="actionModalInputWrap" style="margin-bottom:14px;">
-        <label id="actionModalLabel">التعليل / الملاحظة</label>
+        <label id="actionModalLabel">التعليل القانوني</label>
         <textarea id="actionModalInput" rows="3"></textarea>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -599,11 +604,8 @@
   <div id="toastContainer" class="toast-container no-print"></div>
 
 <script type="module">
-// ==================== 1. تهيئة Firebase SDK ومجموعات associatech_dz/... ====================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-// جاهز لتفعيل Firebase Auth لاحقاً:
-// import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp({ projectId: "associatech-web", authDomain: "associatech-web.firebaseapp.com" });
 const db = getFirestore(app);
@@ -612,15 +614,16 @@ const LEGACY_STATE_REF = doc(db, ROOT_COL, "portal_state");
 
 const EMAIL_BRIDGE_URL = "https://script.google.com/macros/s/AKfycbzS58QUlL4boVFNPj9B6np9FaaB9G6P7CCPW5_gX6xDlA-V2hJ18pmjdS1PV90Zo38/exec";
 const AES_SECRET_PASSPHRASE = "AssociaTech-DZ-2026-Gov-SecureKey!";
-const LOCAL_KEY = "associatech_dz_v6_full";
+const LOCAL_KEY = "associatech_dz_v7_clean";
+const OLD_KEYS = ["associatech_dz_v6_full", "associatech_dz_v5_redesign", "associatech_dz_v4_firebase", "associatech_dz_portal_v3"];
 const SESSION_USER_KEY = "associatech_session_user";
 
 let currentUser = null;
 let customDocs = [];
 let codeTimer = null;
 let modalResolver = null;
+let ignoreNextSnapshot = false;
 
-// ==================== 2. واجهة الإشعارات والنوافذ المخصصة ====================
 function showToast(msg, type = "info") {
   const box = document.getElementById("toastContainer");
   const el = document.createElement("div");
@@ -658,7 +661,6 @@ function closeActionModal(val) {
 }
 window.closeActionModal = closeActionModal;
 
-// ==================== 3. تشفير AES-256-GCM ====================
 async function getCryptoKey() {
   const enc = new TextEncoder();
   const keyMat = await crypto.subtle.importKey("raw", enc.encode(AES_SECRET_PASSPHRASE), "PBKDF2", false, ["deriveKey"]);
@@ -688,7 +690,6 @@ function genSecureCode(prefix = "DZ") {
   return `${prefix}-${r}`;
 }
 
-// ==================== 4. البيانات التجريبية الغنية (أعضاء > 10، مكتب 5-7، حالات متعددة) ====================
 function buildSampleMembers(prefixId, count = 12, execCount = 6) {
   const execTitles = ["رئيس الجمعية", "نائب الرئيس الأول", "نائب الرئيس الثاني", "أمين عام", "نائب الأمين العام", "أمين المال", "نائب أمين المال"];
   const list = [];
@@ -739,64 +740,22 @@ function getDefaultState() {
       { id: "REP-1", wilaya: "04", name: "ممثل المديرية 1", nin: "100041985001234567", email: "champdetirainmlila@gmail.com", status: "APPROVED" }
     ],
     dossiers: [
-      {
-        id: "DOS-001", wilaya: "04", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001",
-        type: "AGE", status: "APPROVED", submittedAt: "2026-11-27",
-        members: buildSampleMembers("100041981", 12, 6)
-      },
-      {
-        id: "DOS-002", wilaya: "04", assocId: "ASSOC-002", assocName: "الجمعية الرياضية 002",
-        type: "AGO", status: "PENDING", submittedAt: "2026-11-28",
-        members: buildSampleMembers("100041982", 11, 5)
-      },
-      {
-        id: "DOS-003", wilaya: "04", assocId: "ASSOC-003", assocName: "الجمعية الرياضية 003",
-        type: "AGEx", status: "REJECTED", submittedAt: "2026-11-29",
-        members: buildSampleMembers("100041983", 12, 7)
-      }
+      { id: "DOS-001", wilaya: "04", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001", type: "AGE", status: "APPROVED", submittedAt: "2026-11-27", members: buildSampleMembers("100041981", 12, 6) },
+      { id: "DOS-002", wilaya: "04", assocId: "ASSOC-002", assocName: "الجمعية الرياضية 002", type: "AGO", status: "PENDING", submittedAt: "2026-11-28", members: buildSampleMembers("100041982", 11, 5) },
+      { id: "DOS-003", wilaya: "04", assocId: "ASSOC-003", assocName: "الجمعية الرياضية 003", type: "AGEx", status: "REJECTED", submittedAt: "2026-11-29", members: buildSampleMembers("100041983", 12, 7) }
     ],
     candidates: [
-      {
-        id: "CND-1", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001",
-        name: "عضو 1", nin: "100041981000001", email: "popip0001000@gmail.com", phone: "0661100001",
-        position: "رئيس الجمعية", channel: "عبر تطبيق الجمعية", attachmentName: "ملف_ترشح_عضو1.pdf",
-        status: "APPROVED", decisionNote: "ملف مستوفٍ للشروط القانونية", submittedAt: "2026-11-27"
-      },
-      {
-        id: "CND-2", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001",
-        name: "عضو 4", nin: "100041981000004", email: "popip0001000@gmail.com", phone: "0661100004",
-        position: "رئيس الجمعية", channel: "عبر البريد الإلكتروني", attachmentName: "ملف_ترشح_عضو4.pdf",
-        status: "REJECTED", decisionNote: "عدم استيفاء أقدمية الانخراط المطلوبة", submittedAt: "2026-11-28"
-      }
+      { id: "CND-1", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001", name: "عضو 1", nin: "100041981000001", email: "popip0001000@gmail.com", phone: "0661100001", position: "رئيس الجمعية", channel: "عبر تطبيق الجمعية", attachmentName: "ملف_ترشح_عضو1.pdf", status: "APPROVED", decisionNote: "ملف مستوفٍ للشروط القانونية", submittedAt: "2026-11-27" },
+      { id: "CND-2", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001", name: "عضو 4", nin: "100041981000004", email: "popip0001000@gmail.com", phone: "0661100004", position: "رئيس الجمعية", channel: "عبر البريد الإلكتروني", attachmentName: "ملف_ترشح_عضو4.pdf", status: "REJECTED", decisionNote: "عدم استيفاء أقدمية الانخراط المطلوبة", submittedAt: "2026-11-28" }
     ],
     appeals: [
-      {
-        id: "APP-1", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001",
-        appellant: "عضو 4", nin: "100041981000004", email: "popip0001000@gmail.com", phone: "0661100004",
-        subject: "طعن معلّل في رفض الترشح لرئاسة الجمعية الرياضية 001", attachmentName: "طعن_عضو4.pdf",
-        status: "PENDING", decisionNote: "", submittedAt: "2026-11-28"
-      }
+      { id: "APP-1", wilaya: "04", dossierId: "DOS-001", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001", appellant: "عضو 4", nin: "100041981000004", email: "popip0001000@gmail.com", phone: "0661100004", subject: "طعن معلّل في رفض الترشح لرئاسة الجمعية الرياضية 001", attachmentName: "طعن_عضو4.pdf", status: "PENDING", decisionNote: "", submittedAt: "2026-11-28" }
     ],
     sessions: [],
     results: [
-      {
-        id: "RES-001", wilaya: "04", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001",
-        type: "AGE", date: "2026-11-27", quorumReached: true, presentCount: 11, totalPaid: 12,
-        electedPresident: { name: "عضو 1", nin: "100041981000001" },
-        secretCodes: ["VOT-991A | الرئيس: عضو 1", "VOT-442B | الرئيس: عضو 1"], checksum: "SHA256-OK-8821", accredited: false
-      },
-      {
-        id: "RES-002", wilaya: "04", assocId: "ASSOC-002", assocName: "الجمعية الرياضية 002",
-        type: "AGO", date: "2026-11-28", quorumReached: true, presentCount: 10, totalPaid: 11,
-        moralReportApproved: true, financialReportApproved: true,
-        secretCodes: [], checksum: "SHA256-AGO-3310", accredited: false
-      },
-      {
-        id: "RES-003", wilaya: "04", assocId: "ASSOC-003", assocName: "الجمعية الرياضية 003",
-        type: "AGEx", date: "2026-11-29", quorumReached: true, presentCount: 11, totalPaid: 12,
-        extraordinaryDecision: "المصادقة على تعديل القانون الأساسي وإدراج فرع جديد",
-        secretCodes: [], checksum: "SHA256-AGEX-7741", accredited: false
-      }
+      { id: "RES-001", wilaya: "04", assocId: "ASSOC-001", assocName: "الجمعية الرياضية 001", type: "AGE", date: "2026-11-27", quorumReached: true, presentCount: 11, totalPaid: 12, electedPresident: { name: "عضو 1", nin: "100041981000001" }, secretCodes: ["VOT-991A | الرئيس: عضو 1", "VOT-442B | الرئيس: عضو 1"], checksum: "SHA256-OK-8821", accredited: false },
+      { id: "RES-002", wilaya: "04", assocId: "ASSOC-002", assocName: "الجمعية الرياضية 002", type: "AGO", date: "2026-11-28", quorumReached: true, presentCount: 10, totalPaid: 11, moralReportApproved: true, financialReportApproved: true, secretCodes: [], checksum: "SHA256-AGO-3310", accredited: false },
+      { id: "RES-003", wilaya: "04", assocId: "ASSOC-003", assocName: "الجمعية الرياضية 003", type: "AGEx", date: "2026-11-29", quorumReached: true, presentCount: 11, totalPaid: 12, extraordinaryDecision: "المصادقة على تعديل القانون الأساسي وإدراج فرع جديد", secretCodes: [], checksum: "SHA256-AGEX-7741", accredited: false }
     ],
     notifications: [],
     auditLogs: []
@@ -805,33 +764,49 @@ function getDefaultState() {
 
 let state = getDefaultState();
 
-// ==================== 5. المزامنة مع Firestore (associatech_dz/{collection}/{id}) ====================
+async function resetToFreshDemoState() {
+  OLD_KEYS.forEach(k => localStorage.removeItem(k));
+  localStorage.removeItem(LOCAL_KEY);
+  state = getDefaultState();
+  ignoreNextSnapshot = true;
+  await saveCloudState();
+  setTimeout(() => { ignoreNextSnapshot = false; }, 1200);
+  if (currentUser) {
+    const refreshed = state.accounts.find(a => a.username === currentUser.username) || currentUser;
+    openUserSessionUI(refreshed);
+    renderAll();
+  }
+  showToast("تمت إعادة ضبط البيانات الجديدة بنجاح (الجمعية الرياضية 001، 002، 003).", "ok");
+}
+
 async function syncStructuredCollection(colName, item) {
   if (!item || !item.id) return;
   try {
     await setDoc(doc(db, ROOT_COL, colName, String(item.id)), { ...item, syncedAt: new Date().toISOString() }, { merge: true });
-  } catch (e) { console.warn("Firestore subcollection sync:", colName, e); }
+  } catch (e) {}
 }
 
 async function deleteStructuredDoc(colName, id) {
-  try {
-    await deleteDoc(doc(db, ROOT_COL, colName, String(id)));
-  } catch (e) { console.warn("Firestore doc delete:", colName, e); }
+  try { await deleteDoc(doc(db, ROOT_COL, colName, String(id))); } catch (e) {}
 }
 
 async function saveCloudState(changedCollection = null, changedItem = null) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
   const badge = document.getElementById("cloudStatus");
   try {
+    ignoreNextSnapshot = true;
     await setDoc(LEGACY_STATE_REF, { payload: JSON.stringify(state), updatedAt: new Date().toISOString() }, { merge: true });
+    setTimeout(() => { ignoreNextSnapshot = false; }, 800);
     if (changedCollection && changedItem) await syncStructuredCollection(changedCollection, changedItem);
     badge.textContent = "🟢 Firebase (مزامنة فورية)";
   } catch (e) {
+    ignoreNextSnapshot = false;
     badge.textContent = "🟠 محفوظ محلياً (Offline)";
   }
 }
 
 function startRealtimeFirestore() {
+  OLD_KEYS.forEach(k => localStorage.removeItem(k));
   const badge = document.getElementById("cloudStatus");
   const local = localStorage.getItem(LOCAL_KEY);
   if (local) {
@@ -839,11 +814,14 @@ function startRealtimeFirestore() {
   }
 
   onSnapshot(LEGACY_STATE_REF, (snap) => {
+    if (ignoreNextSnapshot) return;
     if (snap.exists() && snap.data().payload) {
       try {
         const parsed = JSON.parse(snap.data().payload);
-        if (parsed.accounts) state = { ...getDefaultState(), ...parsed };
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        if (parsed.accounts) {
+          state = { ...getDefaultState(), ...parsed };
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        }
       } catch {}
     } else {
       saveCloudState();
@@ -863,7 +841,6 @@ function exportFullBackup() {
   a.click();
 }
 
-// ==================== 6. جسر البريد مع حالات واضحة ====================
 function setEmailStatus(text, type = "info") {
   const el = document.getElementById("emailBridgeStatusBar");
   if (!el) return;
@@ -874,12 +851,7 @@ function setEmailStatus(text, type = "info") {
 async function sendEmailBridge(payload) {
   setEmailStatus("جارٍ الإرسال...", "info");
   try {
-    await fetch(EMAIL_BRIDGE_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(payload)
-    });
+    await fetch(EMAIL_BRIDGE_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload) });
     setEmailStatus("تم إرسال الطلب إلى خدمة البريد (بانتظار تأكيد الاستلام النهائي)", "warn");
     return { status: "SENT_REQUEST", confirmed: false };
   } catch (err) {
@@ -890,13 +862,10 @@ async function sendEmailBridge(payload) {
 
 function logAudit(action, details, wilayaOverride) {
   const entry = {
-    id: "AUD-" + Date.now(),
-    timestamp: new Date().toLocaleString("fr-DZ"),
+    id: "AUD-" + Date.now(), timestamp: new Date().toLocaleString("fr-DZ"),
     wilaya: wilayaOverride || (currentUser ? currentUser.wilaya : "00"),
     actor: currentUser ? currentUser.username : "GUEST",
-    role: currentUser ? currentUser.role : "UNKNOWN",
-    action,
-    details
+    role: currentUser ? currentUser.role : "UNKNOWN", action, details
   };
   state.auditLogs.unshift(entry);
   if (action !== "LOGIN") syncStructuredCollection("auditLogs", entry);
@@ -906,7 +875,6 @@ function hasPendingAppealsFor(assocId, assocName) {
   return state.appeals.some(a => a.status === "PENDING" && (a.assocId === assocId || a.assocName === assocName));
 }
 
-// ==================== 7. الدخول والتنقل ====================
 function quickFill(u, c) {
   document.getElementById("loginUser").value = u;
   document.getElementById("loginCode").value = c;
@@ -1001,7 +969,6 @@ function switchTab(tabId, btnEl) {
   renderAll();
 }
 
-// ==================== 8. إدارة الجمعيات، الأعضاء، الترشحات، الطعون، والاعتماد ====================
 async function createAssociation() {
   const name = document.getElementById("newAssocName").value.trim();
   const acc = document.getElementById("newAssocAcc").value.trim();
@@ -1012,18 +979,11 @@ async function createAssociation() {
   if (!name || !user || !email) return showToast("يرجى ملء اسم الجمعية، المستخدم، والإيميل.", "err");
 
   const rawCode = genSecureCode("CLB");
-  const item = {
-    id: "ASSOC-" + Date.now(), wilaya, name, accreditation: acc,
-    username: user, email, status, codeEncrypted: await encryptText(rawCode)
-  };
+  const item = { id: "ASSOC-" + Date.now(), wilaya, name, accreditation: acc, username: user, email, status, codeEncrypted: await encryptText(rawCode) };
   state.associations.push(item);
   logAudit("CREATE_ASSOC", `إنشاء (${name}) بحالة (${status}) وإرسال الرمز إلى ${email}`, wilaya);
   await saveCloudState("associations", item);
-  await sendEmailBridge({
-    type: "ACCESS_CODE", to: email,
-    subject: `AssociaTech-DZ | بيانات الدخول (${name})`,
-    body: `المستخدم: ${user}\nرمز الدخول السري: ${rawCode}`
-  });
+  await sendEmailBridge({ type: "ACCESS_CODE", to: email, subject: `AssociaTech-DZ | بيانات الدخول (${name})`, body: `المستخدم: ${user}\nرمز الدخول السري: ${rawCode}` });
   showEphemeralCode(name, user, rawCode, email);
   showToast(`تم إنشاء ${name} وإرسال طلب البريد.`, "ok");
   renderAll();
@@ -1040,11 +1000,7 @@ async function changeAssocStatus(assocId, newStatus) {
 
 async function deleteAssociation(assocId) {
   const a = state.associations.find(x => x.id === assocId); if (!a) return;
-  const ok = await openActionModal({
-    title: `حذف الجمعية: ${a.name}`,
-    desc: "هل تؤكد حذف هذه الجمعية نهائياً من السجل؟",
-    needInput: false, danger: true
-  });
+  const ok = await openActionModal({ title: `حذف الجمعية: ${a.name}`, desc: "هل تؤكد حذف هذه الجمعية نهائياً من السجل؟", needInput: false, danger: true });
   if (!ok) return;
   state.associations = state.associations.filter(x => x.id !== assocId);
   await deleteStructuredDoc("associations", assocId);
@@ -1056,21 +1012,13 @@ async function deleteAssociation(assocId) {
 
 async function renewAssocCode(assocId) {
   const a = state.associations.find(x => x.id === assocId); if (!a) return;
-  const ok = await openActionModal({
-    title: `تجديد رمز الدخول: ${a.name}`,
-    desc: `سيتم إرسال رمز جديد إلى ${a.email}.`,
-    needInput: false
-  });
+  const ok = await openActionModal({ title: `تجديد رمز الدخول: ${a.name}`, desc: `سيتم إرسال رمز جديد إلى ${a.email}.`, needInput: false });
   if (!ok) return;
   const rawCode = genSecureCode("CLB");
   a.codeEncrypted = await encryptText(rawCode);
   logAudit("RENEW_ASSOC_CODE", `تجديد رمز (${a.name})`, a.wilaya);
   await saveCloudState("associations", a);
-  await sendEmailBridge({
-    type: "ACCESS_CODE", to: a.email,
-    subject: `AssociaTech-DZ | تجديد رمز الدخول (${a.name})`,
-    body: `المستخدم: ${a.username}\nالرمز الجديد: ${rawCode}`
-  });
+  await sendEmailBridge({ type: "ACCESS_CODE", to: a.email, subject: `AssociaTech-DZ | تجديد رمز الدخول (${a.name})`, body: `المستخدم: ${a.username}\nالرمز الجديد: ${rawCode}` });
   showEphemeralCode(a.name, a.username, rawCode, a.email);
 }
 
@@ -1078,9 +1026,7 @@ function showEphemeralCode(name, user, code, email) {
   clearInterval(codeTimer);
   const box = document.getElementById("ephemeralCodeBox");
   let sec = 60; box.classList.remove("hidden");
-  const upd = () => {
-    box.innerHTML = `🔑 رمز الدخول المؤقت لـ <u>${name}</u> (${user}): <span style="font-size:1.25rem; color:#b91c1c;">${code}</span><br><small>📧 أُرسل إلى (${email}) — يختفي خلال <b>${sec} ثانية</b></small>`;
-  };
+  const upd = () => { box.innerHTML = `🔑 رمز الدخول المؤقت لـ <u>${name}</u> (${user}): <span style="font-size:1.25rem; color:#b91c1c;">${code}</span><br><small>📧 أُرسل إلى (${email}) — يختفي خلال <b>${sec} ثانية</b></small>`; };
   upd();
   codeTimer = setInterval(() => { if (--sec <= 0) { clearInterval(codeTimer); box.classList.add("hidden"); } else upd(); }, 1000);
 }
@@ -1105,8 +1051,7 @@ async function addMemberWithReason() {
   const reason = document.getElementById("addMemReason").value.trim();
   if (!d || !name || !nin || !reason) return showToast("الاسم، NIN، والتعليل إجبارية.", "err");
 
-  const canVote = category !== "NON_VOTING";
-  d.members.push({ name, nin, email, phone, category, position, canVote, paid });
+  d.members.push({ name, nin, email, phone, category, position, canVote: category !== "NON_VOTING", paid });
   logAudit("MEMBER_ADD", `إضافة (${name} - ${position}) إلى (${d.assocName}) — التعليل: ${reason}`, d.wilaya);
   await saveCloudState("dossiers", d);
   document.getElementById("addMemName").value = "";
@@ -1120,12 +1065,7 @@ async function addMemberWithReason() {
 async function strikeMember(dId, idx) {
   const d = state.dossiers.find(x => x.id === dId); if (!d) return;
   const m = d.members[idx];
-  const reason = await openActionModal({
-    title: `شطب العضو: ${m.name}`,
-    desc: `الجمعية: ${d.assocName}`,
-    label: "التعليل القانوني للشطب (إجباري)",
-    danger: true
-  });
+  const reason = await openActionModal({ title: `شطب العضو: ${m.name}`, desc: `الجمعية: ${d.assocName}`, label: "التعليل القانوني للشطب (إجباري)", danger: true });
   if (!reason) return;
   d.members.splice(idx, 1);
   logAudit("MEMBER_STRIKE", `شطب (${m.name}) من (${d.assocName}) — التعليل: ${reason}`, d.wilaya);
@@ -1146,11 +1086,7 @@ async function registerCandidate() {
   const attachmentName = fileInp.files[0] ? fileInp.files[0].name : "مرفق_ملف_الترشح.pdf";
   if (!d || !name || !nin || !email) return showToast("يرجى ملء حقول الترشح الإجبارية.", "err");
 
-  const cand = {
-    id: "CND-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName,
-    name, nin, email, phone, position, channel, attachmentName,
-    status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10)
-  };
+  const cand = { id: "CND-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName, name, nin, email, phone, position, channel, attachmentName, status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10) };
   state.candidates.unshift(cand);
   logAudit("CANDIDATE_REGISTERED", `تسجيل ترشح (${name} - ${position}) لـ (${d.assocName}) عبر (${channel}) ومرفق (${attachmentName})`, d.wilaya);
   await saveCloudState("candidates", cand);
@@ -1165,41 +1101,21 @@ async function decideCandidate(candId, status) {
   const c = state.candidates.find(x => x.id === candId); if (!c) return;
   let note = "ملف مستوفٍ للشروط القانونية";
   if (status === "REJECTED") {
-    note = await openActionModal({
-      title: `رفض ترشح: ${c.name}`,
-      desc: `المنصب: ${c.position} — الجمعية: ${c.assocName}`,
-      label: "التعليل القانوني للرفض (إجباري)",
-      danger: true
-    });
+    note = await openActionModal({ title: `رفض ترشح: ${c.name}`, desc: `المنصب: ${c.position} — الجمعية: ${c.assocName}`, label: "التعليل القانوني للرفض (إجباري)", danger: true });
     if (!note) return;
   }
-  c.status = status;
-  c.decisionNote = note;
-  logAudit("CANDIDATE_DECISION", `تأشير على ترشح (${c.name} - ${c.assocName}): ${status === "APPROVED" ? "مقبول" : "مرفوض"} — ${note}`, c.wilaya);
+  c.status = status; c.decisionNote = note;
+  logAudit("CANDIDATE_DECISION", `تأشير على ترشح (${c.name} - ${c.assocName}): ${status} — ${note}`, c.wilaya);
   await saveCloudState("candidates", c);
-
-  if (c.email) {
-    await sendEmailBridge({
-      type: "CANDIDATE_DECISION", to: c.email,
-      subject: `مكتب الجمعيات | قرار دراسة ملف الترشح (${c.assocName})`,
-      body: `المترشح (${c.name}) لمنصب (${c.position})،\nالقرار: ${status === "APPROVED" ? "قبول ملف الترشح ✅" : "رفض ملف الترشح ❌"}\nالتعليل: ${note}`
-    });
-  }
-  showToast(`تم التأشير (${status === "APPROVED" ? "قبول" : "رفض"}) وإرسال الإشعار.`, "ok");
+  if (c.email) await sendEmailBridge({ type: "CANDIDATE_DECISION", to: c.email, subject: `مكتب الجمعيات | قرار دراسة ملف الترشح (${c.assocName})`, body: `المترشح (${c.name}) لمنصب (${c.position})،\nالقرار: ${status}\nالتعليل: ${note}` });
+  showToast("تم التأشير وإرسال الإشعار.", "ok");
   renderAll();
 }
 
 async function escalateCandidateToAppeal(candId) {
   const c = state.candidates.find(x => x.id === candId); if (!c) return;
-  if (state.appeals.some(a => a.nin === c.nin && a.dossierId === c.dossierId && a.status === "PENDING")) {
-    return showToast("يوجد طعن قيد الانتظار لهذا المترشح مسبقاً.", "err");
-  }
-  const appeal = {
-    id: "APP-" + Date.now(), wilaya: c.wilaya, dossierId: c.dossierId, assocId: c.assocId, assocName: c.assocName,
-    appellant: c.name, nin: c.nin, email: c.email, phone: c.phone || "",
-    subject: `طعن في رفض الترشح لمنصب (${c.position}) — التعليل: ${c.decisionNote}`,
-    attachmentName: c.attachmentName, status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10)
-  };
+  if (state.appeals.some(a => a.nin === c.nin && a.dossierId === c.dossierId && a.status === "PENDING")) return showToast("يوجد طعن قيد الانتظار لهذا المترشح مسبقاً.", "err");
+  const appeal = { id: "APP-" + Date.now(), wilaya: c.wilaya, dossierId: c.dossierId, assocId: c.assocId, assocName: c.assocName, appellant: c.name, nin: c.nin, email: c.email, phone: c.phone || "", subject: `طعن في رفض الترشح لمنصب (${c.position}) — التعليل: ${c.decisionNote}`, attachmentName: c.attachmentName, status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10) };
   state.appeals.unshift(appeal);
   logAudit("APPEAL_ESCALATED", `إحالة طعن (${c.name}) للمدير`, c.wilaya);
   await saveCloudState("appeals", appeal);
@@ -1218,11 +1134,7 @@ async function registerAppealForDirector() {
   const attachmentName = fileInp.files[0] ? fileInp.files[0].name : "تعليل كتابي";
   if (!d || !name || !nin || !email || !subject) return showToast("يرجى ملء جميع حقول الطعن الإجبارية.", "err");
 
-  const appeal = {
-    id: "APP-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName,
-    appellant: name, nin, email, phone, subject, attachmentName,
-    status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10)
-  };
+  const appeal = { id: "APP-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName, appellant: name, nin, email, phone, subject, attachmentName, status: "PENDING", decisionNote: "", submittedAt: new Date().toISOString().slice(0, 10) };
   state.appeals.unshift(appeal);
   logAudit("APPEAL_REGISTERED", `تسجيل طعن لـ (${name}) في (${d.assocName})`, d.wilaya);
   await saveCloudState("appeals", appeal);
@@ -1236,16 +1148,9 @@ async function registerAppealForDirector() {
 
 async function decideAppeal(appId, status) {
   const a = state.appeals.find(x => x.id === appId); if (!a) return;
-  const note = await openActionModal({
-    title: `${status === "ACCEPTED" ? "قبول" : "رفض"} طعن: ${a.appellant}`,
-    desc: `الجمعية: ${a.assocName}`,
-    label: "التعليل الرسمي لقرار المدير (إجباري)",
-    danger: status !== "ACCEPTED"
-  });
+  const note = await openActionModal({ title: `${status === "ACCEPTED" ? "قبول" : "رفض"} طعن: ${a.appellant}`, desc: `الجمعية: ${a.assocName}`, label: "التعليل الرسمي لقرار المدير (إجباري)", danger: status !== "ACCEPTED" });
   if (!note) return;
-
-  a.status = status;
-  a.decisionNote = note;
+  a.status = status; a.decisionNote = note;
   if (status === "ACCEPTED") {
     const d = state.dossiers.find(x => x.id === a.dossierId || x.assocName === a.assocName);
     if (d && !d.members.some(m => m.nin === a.nin)) {
@@ -1253,22 +1158,11 @@ async function decideAppeal(appId, status) {
       await syncStructuredCollection("dossiers", d);
     }
     const cand = state.candidates.find(c => c.nin === a.nin && c.dossierId === a.dossierId);
-    if (cand) {
-      cand.status = "APPROVED";
-      cand.decisionNote = `مقبول بعد طعن لدى المدير: ${note}`;
-      await syncStructuredCollection("candidates", cand);
-    }
+    if (cand) { cand.status = "APPROVED"; cand.decisionNote = `مقبول بعد طعن لدى المدير: ${note}`; await syncStructuredCollection("candidates", cand); }
   }
   logAudit("APPEAL_DECISION", `قرار المدير في طعن (${a.appellant} - ${a.assocName}): ${status} — ${note}`, a.wilaya);
   await saveCloudState("appeals", a);
-
-  if (a.email) {
-    await sendEmailBridge({
-      type: "APPEAL_DECISION", to: a.email,
-      subject: `مديرية الشباب والرياضة | قرار البت في الطعن (${a.assocName})`,
-      body: `صاحب الطعن (${a.appellant})،\nالقرار: ${status === "ACCEPTED" ? "قبول الطعن ✅" : "رفض الطعن ❌"}\nالتعليل: ${note}`
-    });
-  }
+  if (a.email) await sendEmailBridge({ type: "APPEAL_DECISION", to: a.email, subject: `مديرية الشباب والرياضة | قرار البت في الطعن (${a.assocName})`, body: `صاحب الطعن (${a.appellant})،\nالقرار: ${status}\nالتعليل: ${note}` });
   showToast("تم تسجيل قرار المدير وإرسال الإشعار.", "ok");
   renderAll();
 }
@@ -1282,8 +1176,7 @@ function importRepRequest(e) {
       const item = { id: "REP-" + Date.now(), wilaya: currentUser.wilaya || "04", name: d.name, nin: d.nin, email: d.email || "champdetirainmlila@gmail.com", status: "PENDING" };
       state.representatives.push(item);
       logAudit("IMPORT_REP", `تسجيل ممثل (${d.name})`, item.wilaya);
-      await saveCloudState("representatives", item);
-      renderAll();
+      await saveCloudState("representatives", item); renderAll();
     } catch { showToast("ملف JSON غير صالح.", "err"); }
   };
   r.readAsText(f);
@@ -1292,9 +1185,8 @@ function importRepRequest(e) {
 async function setRepStatus(id, status) {
   const r = state.representatives.find(x => x.id === id); if (!r) return;
   r.status = status;
-  logAudit("REP_APPROVAL", `${status === "APPROVED" ? "اعتماد" : "رفض"} الممثل (${r.name})`, r.wilaya);
-  await saveCloudState("representatives", r);
-  renderAll();
+  logAudit("REP_APPROVAL", `${status} للممثل (${r.name})`, r.wilaya);
+  await saveCloudState("representatives", r); renderAll();
 }
 
 function importDossierJson(e) {
@@ -1303,12 +1195,10 @@ function importDossierJson(e) {
   r.onload = async () => {
     try {
       const d = JSON.parse(r.result);
-      d.id = d.id || ("DOS-" + Date.now());
-      d.wilaya = d.wilaya || currentUser.wilaya || "04";
+      d.id = d.id || ("DOS-" + Date.now()); d.wilaya = d.wilaya || currentUser.wilaya || "04";
       state.dossiers.push(d);
       logAudit("IMPORT_DOSSIER", `استلام ملف (${d.assocName} - ${d.type})`, d.wilaya);
-      await saveCloudState("dossiers", d);
-      renderAll();
+      await saveCloudState("dossiers", d); renderAll();
     } catch { showToast("ملف JSON غير صالح.", "err"); }
   };
   r.readAsText(f);
@@ -1317,22 +1207,12 @@ function importDossierJson(e) {
 async function dispatchSessionToRep(toCloud) {
   const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value);
   if (!d) return;
-  if (d.type === "AGE" && hasPendingAppealsFor(d.assocId, d.assocName)) {
-    return showToast("لا يمكن إرسال الجمعية الانتخابية قبل البت في الطعون العالقة.", "err");
-  }
+  if (d.type === "AGE" && hasPendingAppealsFor(d.assocId, d.assocName)) return showToast("لا يمكن إرسال الجمعية الانتخابية قبل البت في الطعون العالقة.", "err");
   const rep = state.representatives.find(x => x.id === document.getElementById("approvedRepSelect").value);
   const sDate = document.getElementById("sessionDate").value;
   const sPlace = document.getElementById("sessionPlace").value.trim();
   if (!rep || !sDate || !sPlace) return showToast("يرجى اختيار الممثل وتحديد التاريخ والمكان.", "err");
-
-  const votingPaidMembers = d.members.filter(m => m.canVote !== false && m.paid);
-  const pkg = {
-    id: "SES-" + Date.now(), sessionId: "SES-" + Date.now(), wilaya: d.wilaya,
-    assocName: d.assocName, type: d.type, date: sDate, place: sPlace,
-    repName: rep.name, repNinEncrypted: await encryptText(rep.nin),
-    members: d.members, votingEligibleCount: votingPaidMembers.length,
-    approvedCandidates: state.candidates.filter(c => c.dossierId === d.id && c.status === "APPROVED")
-  };
+  const pkg = { id: "SES-" + Date.now(), sessionId: "SES-" + Date.now(), wilaya: d.wilaya, assocName: d.assocName, type: d.type, date: sDate, place: sPlace, repName: rep.name, repNinEncrypted: await encryptText(rep.nin), members: d.members, approvedCandidates: state.candidates.filter(c => c.dossierId === d.id && c.status === "APPROVED") };
   if (toCloud) {
     state.sessions.push(pkg);
     logAudit("DISPATCH_SESSION", `إرسال جلسة (${d.assocName} - ${d.type}) للممثل (${rep.name})`, d.wilaya);
@@ -1342,8 +1222,7 @@ async function dispatchSessionToRep(toCloud) {
     const enc = await encryptText(JSON.stringify(pkg));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ encrypted: true, data: enc })], { type: "application/json" }));
-    a.download = `session_${pkg.sessionId}.json`;
-    a.click();
+    a.download = `session_${pkg.sessionId}.json`; a.click();
   }
 }
 
@@ -1354,21 +1233,8 @@ async function sendElectronicInvitations() {
   const sPlace = document.getElementById("sessionPlace").value.trim() || "مقر الجمعية";
   const paidEmails = [...new Set(d.members.filter(m => m.paid && m.email).map(m => m.email))];
   const unpaidEmails = [...new Set(d.members.filter(m => !m.paid && m.email).map(m => m.email))];
-
-  if (paidEmails.length) {
-    await sendEmailBridge({
-      type: "INVITATION", to: "billallouaar81@gmail.com", bcc: paidEmails.join(","),
-      subject: `استدعاء رسمي للجمعية العامة (${d.type}) - ${d.assocName}`,
-      body: `ندعوكم لحضور الجمعية العامة لـ ${d.assocName} بتاريخ ${sDate} في ${sPlace}.`
-    });
-  }
-  if (unpaidEmails.length) {
-    await sendEmailBridge({
-      type: "INVITATION", to: "billallouaar81@gmail.com", bcc: unpaidEmails.join(","),
-      subject: `إشعار وتذكير بتسوية الاشتراك - ${d.assocName}`,
-      body: `نعلمكم بانعقاد الجمعية العامة بتاريخ ${sDate} في ${sPlace}. يرجى تسوية الاشتراك قبل الموعد.`
-    });
-  }
+  if (paidEmails.length) await sendEmailBridge({ type: "INVITATION", to: "billallouaar81@gmail.com", bcc: paidEmails.join(","), subject: `استدعاء رسمي (${d.type}) - ${d.assocName}`, body: `ندعوكم لحضور الجمعية العامة لـ ${d.assocName} بتاريخ ${sDate} في ${sPlace}.` });
+  if (unpaidEmails.length) await sendEmailBridge({ type: "INVITATION", to: "billallouaar81@gmail.com", bcc: unpaidEmails.join(","), subject: `تذكير بتسوية الاشتراك - ${d.assocName}`, body: `نعلمكم بانعقاد الجمعية العامة بتاريخ ${sDate} في ${sPlace}. يرجى تسوية الاشتراك قبل الموعد.` });
   logAudit("SEND_INVITATIONS", `إرسال استدعاءات لـ (${d.assocName})`, d.wilaya);
   await saveCloudState();
   showToast("تم إرسال طلب الاستدعاءات عبر جسر البريد.", "ok");
@@ -1380,13 +1246,10 @@ function importResultJson(e) {
   r.onload = async () => {
     try {
       const d = JSON.parse(r.result);
-      d.id = d.id || ("RES-" + Date.now());
-      d.wilaya = d.wilaya || currentUser.wilaya || "04";
-      d.accredited = false;
+      d.id = d.id || ("RES-" + Date.now()); d.wilaya = d.wilaya || currentUser.wilaya || "04"; d.accredited = false;
       state.results.push(d);
       logAudit("IMPORT_RESULT", `استلام نتيجة (${d.assocName} - ${d.type})`, d.wilaya);
-      await saveCloudState("results", d);
-      renderAll();
+      await saveCloudState("results", d); renderAll();
     } catch { showToast("ملف JSON غير صالح.", "err"); }
   };
   r.readAsText(f);
@@ -1395,16 +1258,10 @@ function importResultJson(e) {
 function addCustomDoc() {
   const inp = document.getElementById("customDocInput");
   if (!inp.value.trim()) return;
-  customDocs.push(inp.value.trim());
-  inp.value = "";
-  renderCustomDocs();
+  customDocs.push(inp.value.trim()); inp.value = "";
+  document.getElementById("customDocsList").innerHTML = customDocs.map((d, i) => `<li>📄 ${d} <button class="btn btn-danger btn-sm" onclick="removeCustomDoc(${i})">حذف</button></li>`).join("");
 }
-function removeCustomDoc(i) { customDocs.splice(i, 1); renderCustomDocs(); }
-function renderCustomDocs() {
-  document.getElementById("customDocsList").innerHTML = customDocs.map((d, i) =>
-    `<li>📄 ${d} <button class="btn btn-danger btn-sm" onclick="removeCustomDoc(${i})">حذف</button></li>`
-  ).join("");
-}
+function removeCustomDoc(i) { customDocs.splice(i, 1); addCustomDoc(); }
 
 function validateAccreditationLock() {
   const r = state.results.find(x => x.id === document.getElementById("resultSelect").value);
@@ -1415,14 +1272,11 @@ function validateAccreditationLock() {
 }
 
 function buildPvDetailsHtml(r) {
-  let specificHtml = "";
-  if (r.type === "AGE") {
-    specificHtml = `<p><b>الرئيس المنتخب:</b> ${r.electedPresident?.name || "—"}</p>`;
-  } else if (r.type === "AGO") {
-    specificHtml = `<p><b>المصادقة السنوية:</b> التقرير الأدبي (${r.moralReportApproved ? "مصادق عليه ✅" : "مرفوض ❌"}) | التقرير المالي (${r.financialReportApproved ? "مصادق عليه ✅" : "مرفوض ❌"})</p>`;
-  } else {
-    specificHtml = `<p><b>قرار الجمعية العامة الاستثنائية:</b> ${r.extraordinaryDecision || "تمت المصادقة على جدول الأعمال الاستثنائي ✅"}</p>`;
-  }
+  let specificHtml = r.type === "AGE"
+    ? `<p><b>الرئيس المنتخب:</b> ${r.electedPresident?.name || "—"}</p>`
+    : r.type === "AGO"
+      ? `<p><b>المصادقة السنوية:</b> التقرير الأدبي (${r.moralReportApproved ? "مصادق عليه ✅" : "مرفوض ❌"}) | التقرير المالي (${r.financialReportApproved ? "مصادق عليه ✅" : "مرفوض ❌"})</p>`
+      : `<p><b>قرار الجمعية العامة الاستثنائية:</b> ${r.extraordinaryDecision || "تمت المصادقة ✅"}</p>`;
   return `
     <div class="doc-republic">الجمهورية الجزائرية الديمقراطية الشعبية</div>
     <div class="doc-ministry">وزارة الشباب والرياضة — مديرية الشباب والرياضة لولاية (${r.wilaya})</div>
@@ -1437,30 +1291,17 @@ function buildPvDetailsHtml(r) {
 async function accreditAndDistributePV() {
   const r = state.results.find(x => x.id === document.getElementById("resultSelect").value);
   if (!r) return;
-  if (r.type === "AGE" && hasPendingAppealsFor(r.assocId, r.assocName)) {
-    return showToast("لا يمكن اعتماد الجمعية الانتخابية قبل البت في الطعون.", "err");
-  }
+  if (r.type === "AGE" && hasPendingAppealsFor(r.assocId, r.assocName)) return showToast("لا يمكن اعتماد الجمعية الانتخابية قبل البت في الطعون.", "err");
   const visa = document.getElementById("inspectionVisaRef").value.trim();
   const assocEmail = document.getElementById("pvAssocEmail").value.trim();
   const oversightEmails = document.getElementById("pvOversightEmails").value.trim();
   const optChecked = Array.from(document.querySelectorAll(".opt-chk:checked")).map(c => c.value);
-
-  r.accredited = true;
-  r.accreditedAt = new Date().toLocaleString("fr-DZ");
-  r.inspectionVisa = visa;
+  r.accredited = true; r.accreditedAt = new Date().toLocaleString("fr-DZ"); r.inspectionVisa = visa;
   r.verifiedDocs = ["الترخيص", "التقرير المالي", "التقرير الأدبي", "وصل الاشتراكات", "الإعلان", "الاستدعاءات ومحضر استلامها", ...optChecked, ...customDocs];
-
   logAudit("ACCREDIT_PV", `اعتماد المحضر (${r.assocName} - ${r.type}) بتأشيرة (${visa})`, r.wilaya);
   await saveCloudState("results", r);
-
   const recips = [assocEmail, ...oversightEmails.split(",")].map(s => s.trim()).filter(Boolean);
-  if (recips.length) {
-    await sendEmailBridge({
-      type: "ACCREDITED_PV", to: recips[0], bcc: recips.slice(1).join(","),
-      subject: `AssociaTech-DZ | المحضر الرسمي المعتمد (${r.type}) - ${r.assocName}`,
-      body: `تم اعتماد محضر (${r.type}) لـ ${r.assocName}\nتأشيرة المفتشية: ${visa}\nتاريخ الاعتماد: ${r.accreditedAt}`
-    });
-  }
+  if (recips.length) await sendEmailBridge({ type: "ACCREDITED_PV", to: recips[0], bcc: recips.slice(1).join(","), subject: `AssociaTech-DZ | المحضر الرسمي المعتمد (${r.type}) - ${r.assocName}`, body: `تم اعتماد محضر (${r.type}) لـ ${r.assocName}\nتأشيرة المفتشية: ${visa}` });
   showToast("تم اعتماد المحضر ورفعه للوزارة وإرسال نسخة للمفتشية والجمعية.", "ok");
   renderSelectedResult();
 }
@@ -1520,7 +1361,6 @@ function viewFullPVReport(resId) {
   document.getElementById("genericModal").classList.remove("hidden");
 }
 
-// ==================== 9. العرض والبحث والفلترة والترتيب ====================
 function getFilters() {
   return {
     q: (document.getElementById("fltQuery")?.value || "").trim().toLowerCase(),
@@ -1537,7 +1377,6 @@ function renderAll() {
   const isAllScope = currentUser.role === "ADMIN-ALL" || currentUser.role === "MJS-ADMIN" || currentUser.role === "MJS-MINISTER";
   const wFilter = f.wilaya || (isAllScope ? "" : currentUser.wilaya);
 
-  // 1. الجمعيات (مع الفلترة والترتيب حسب الحالة)
   const statusOrder = { "نشطة": 1, "متوقفة": 2, "معاقبة": 3 };
   const sortBy = document.getElementById("assocSortBy")?.value || "status";
   let assocs = state.associations.filter(a =>
@@ -1545,11 +1384,7 @@ function renderAll() {
     (!f.status || ["نشطة", "متوقفة", "معاقبة"].indexOf(f.status) === -1 || a.status === f.status) &&
     (!f.q || `${a.name} ${a.accreditation} ${a.username} ${a.email}`.toLowerCase().includes(f.q))
   );
-  assocs.sort((a, b) => {
-    if (sortBy === "status") return (statusOrder[a.status] || 9) - (statusOrder[b.status] || 9);
-    if (sortBy === "name") return a.name.localeCompare(b.name, "ar");
-    return a.wilaya.localeCompare(b.wilaya);
-  });
+  assocs.sort((a, b) => sortBy === "status" ? ((statusOrder[a.status] || 9) - (statusOrder[b.status] || 9)) : sortBy === "name" ? a.name.localeCompare(b.name, "ar") : a.wilaya.localeCompare(b.wilaya));
 
   document.getElementById("assocTableBody").innerHTML = assocs.map(a => {
     const stBadge = a.status === "نشطة" ? "badge-active" : a.status === "معاقبة" ? "badge-punished" : "badge-suspended";
@@ -1576,7 +1411,6 @@ function renderAll() {
 
   document.getElementById("notifyTarget").innerHTML = `<option value="ALL">جميع الجمعيات (${assocs.length})</option>` + assocs.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
 
-  // 2. الممثلون والملفات
   const reps = state.representatives.filter(r => !wFilter || r.wilaya === wFilter);
   document.getElementById("repsTableBody").innerHTML = reps.map(r => `
     <tr><td>${r.name}</td><td><code>${maskNin(r.nin)}</code></td><td>${r.email}</td>
@@ -1585,13 +1419,7 @@ function renderAll() {
 
   document.getElementById("approvedRepSelect").innerHTML = `<option value="">-- اختر ممثلاً معتمداً --</option>` + reps.filter(r => r.status === "APPROVED").map(r => `<option value="${r.id}">${r.name}</option>`).join("");
 
-  const dossiers = state.dossiers.filter(d =>
-    (!wFilter || d.wilaya === wFilter) &&
-    (!f.type || d.type === f.type) &&
-    (!f.date || d.submittedAt === f.date) &&
-    (!f.q || `${d.id} ${d.assocName} ${d.members.map(m => m.name).join(" ")}`.toLowerCase().includes(f.q))
-  );
-
+  const dossiers = state.dossiers.filter(d => (!wFilter || d.wilaya === wFilter) && (!f.type || d.type === f.type) && (!f.date || d.submittedAt === f.date) && (!f.q || `${d.id} ${d.assocName} ${d.members.map(m => m.name).join(" ")}`.toLowerCase().includes(f.q)));
   const dSel = document.getElementById("dossierSelect"), prevD = dSel.value;
   dSel.innerHTML = `<option value="">-- اختر ملف جمعية --</option>` + dossiers.map(d => `<option value="${d.id}">${d.id} | ${d.assocName} (${d.type}) — ${d.members.length} أعضاء</option>`).join("");
   if (prevD && dossiers.some(x => x.id === prevD)) dSel.value = prevD;
@@ -1601,12 +1429,7 @@ function renderAll() {
   document.getElementById("candDossierSelect").innerHTML = state.dossiers.filter(d => d.type === "AGE" && (!wFilter || d.wilaya === wFilter)).map(d => `<option value="${d.id}">${d.assocName} (${d.id})</option>`).join("");
   document.getElementById("appealDossierSelect").innerHTML = dossiers.map(d => `<option value="${d.id}">${d.assocName} (${d.type})</option>`).join("");
 
-  // 3. الترشحات والطعون
-  const cands = state.candidates.filter(c =>
-    (!wFilter || c.wilaya === wFilter) &&
-    (!f.status || c.status === f.status) &&
-    (!f.q || `${c.assocName} ${c.name} ${c.position} ${c.attachmentName}`.toLowerCase().includes(f.q))
-  );
+  const cands = state.candidates.filter(c => (!wFilter || c.wilaya === wFilter) && (!f.status || c.status === f.status) && (!f.q || `${c.assocName} ${c.name} ${c.position} ${c.attachmentName}`.toLowerCase().includes(f.q)));
   document.getElementById("candidatesTableBody").innerHTML = cands.map(c => `
     <tr>
       <td>${c.assocName}</td>
@@ -1619,35 +1442,22 @@ function renderAll() {
       </td>
     </tr>`).join("") || `<tr><td colspan="5">لا توجد ملفات ترشح مطابقة.</td></tr>`;
 
-  const appeals = state.appeals.filter(a =>
-    (!wFilter || a.wilaya === wFilter) &&
-    (!f.status || a.status === f.status) &&
-    (!f.q || `${a.assocName} ${a.appellant} ${a.subject}`.toLowerCase().includes(f.q))
-  );
+  const appeals = state.appeals.filter(a => (!wFilter || a.wilaya === wFilter) && (!f.status || a.status === f.status) && (!f.q || `${a.assocName} ${a.appellant} ${a.subject}`.toLowerCase().includes(f.q)));
   document.getElementById("bureauAppealsBody").innerHTML = appeals.map(a => `
     <tr><td>${a.assocName}</td><td>${a.appellant}<br><small>${a.email}</small></td>
     <td>${a.subject}<br><small>📎 ${a.attachmentName || "تعليل كتابي"}</small></td>
     <td><span class="badge ${a.status === "ACCEPTED" ? "badge-ok" : a.status === "REJECTED" ? "badge-danger" : "badge-warn"}">${a.status}</span></td>
     <td>${a.decisionNote || "بانتظار قرار المدير"}</td></tr>`).join("") || `<tr><td colspan="5">لا توجد طعون مطابقة.</td></tr>`;
 
-  // 4. النتائج والمحاضر
-  const results = state.results.filter(r =>
-    (!wFilter || r.wilaya === wFilter) &&
-    (!f.type || r.type === f.type) &&
-    (!f.date || r.date === f.date) &&
-    (!f.q || `${r.assocName} ${r.type} ${r.electedPresident?.name || ""}`.toLowerCase().includes(f.q))
-  );
+  const results = state.results.filter(r => (!wFilter || r.wilaya === wFilter) && (!f.type || r.type === f.type) && (!f.date || r.date === f.date) && (!f.q || `${r.assocName} ${r.type} ${r.electedPresident?.name || ""}`.toLowerCase().includes(f.q)));
   const rSel = document.getElementById("resultSelect"), prevR = rSel.value;
   rSel.innerHTML = `<option value="">-- اختر نتيجة جلسة --</option>` + results.map(r => `<option value="${r.id}">${r.assocName} (${r.type}) — ${r.date} ${r.accredited ? "✅" : "⏳"}</option>`).join("");
   if (prevR && results.some(x => x.id === prevR)) rSel.value = prevR;
   else if (results.length) rSel.value = results[0].id;
   renderSelectedResult();
 
-  document.getElementById("notificationsHistory").innerHTML = state.notifications.filter(n => !wFilter || n.wilaya === wFilter).map(n =>
-    `<div class="alert alert-info"><b>${n.title}</b> (${n.sentAt})<br>${n.body}</div>`
-  ).join("") || `<div class="alert alert-info">لا توجد إشعارات مرسلة بعد.</div>`;
+  document.getElementById("notificationsHistory").innerHTML = state.notifications.filter(n => !wFilter || n.wilaya === wFilter).map(n => `<div class="alert alert-info"><b>${n.title}</b> (${n.sentAt})<br>${n.body}</div>`).join("") || `<div class="alert alert-info">لا توجد إشعارات مرسلة بعد.</div>`;
 
-  // 5. المدير والوزارة والوزير
   document.getElementById("dirKpis").innerHTML = `
     <div class="kpi-box"><div class="kpi-title">الجمعيات</div><div class="kpi-value">${assocs.length}</div></div>
     <div class="kpi-box green"><div class="kpi-title">الجلسات المنعقدة</div><div class="kpi-value">${results.length}</div></div>
@@ -1688,12 +1498,8 @@ function renderAll() {
     <tr><td>${r.wilaya}</td><td><b>${r.assocName}</b></td><td><span class="badge badge-info">${r.type}</span></td><td>${r.accreditedAt}</td><td>${r.inspectionVisa}</td>
     <td><button class="btn btn-outline btn-sm" onclick="viewFullPVReport('${r.id}')">📄 عرض التقرير</button></td></tr>`).join("") || `<tr><td colspan="6">لا توجد محاضر معتمدة بعد.</td></tr>`;
 
-  document.getElementById("djsListBody").innerHTML = state.directorates.map(d =>
-    `<tr><td>${d.wilaya} - ${d.name}</td><td><code>${d.bureauUser}</code></td><td><code>${d.directorUser}</code></td><td>${d.email}</td><td>الرموز مخفية 🔒</td></tr>`).join("");
-
-  document.getElementById("ministerAppealsBody").innerHTML = appeals.map(a => `
-    <tr><td>${a.wilaya}</td><td>${a.assocName}</td><td>${a.appellant}</td><td>${a.subject}</td>
-    <td><span class="badge ${a.status === "ACCEPTED" ? "badge-ok" : a.status === "REJECTED" ? "badge-danger" : "badge-warn"}">${a.status}</span> ${a.decisionNote}</td></tr>`).join("");
+  document.getElementById("djsListBody").innerHTML = state.directorates.map(d => `<tr><td>${d.wilaya} - ${d.name}</td><td><code>${d.bureauUser}</code></td><td><code>${d.directorUser}</code></td><td>${d.email}</td><td>الرموز مخفية 🔒</td></tr>`).join("");
+  document.getElementById("ministerAppealsBody").innerHTML = appeals.map(a => `<tr><td>${a.wilaya}</td><td>${a.assocName}</td><td>${a.appellant}</td><td>${a.subject}</td><td><span class="badge ${a.status === "ACCEPTED" ? "badge-ok" : a.status === "REJECTED" ? "badge-danger" : "badge-warn"}">${a.status}</span> ${a.decisionNote}</td></tr>`).join("");
 }
 
 function renderSelectedDossier() {
@@ -1713,10 +1519,8 @@ function renderSelectedDossier() {
 
   const locked = d.type === "AGE" && hasPendingAppealsFor(d.assocId, d.assocName);
   const lockAlert = document.getElementById("dossierAppealLockAlert");
-  if (locked) {
-    lockAlert.classList.remove("hidden");
-    lockAlert.textContent = "⛔ هذه الجمعية الانتخابية مقفولة مؤقتاً لوجود طعن قيد الدراسة لدى مدير الشباب والرياضة.";
-  } else lockAlert.classList.add("hidden");
+  if (locked) { lockAlert.classList.remove("hidden"); lockAlert.textContent = "⛔ هذه الجمعية الانتخابية مقفولة مؤقتاً لوجود طعن قيد الدراسة لدى مدير الشباب والرياضة."; }
+  else lockAlert.classList.add("hidden");
   document.getElementById("dispatchCloudBtn").disabled = locked;
   document.getElementById("dispatchJsonBtn").disabled = locked;
 
@@ -1745,10 +1549,8 @@ function renderSelectedResult() {
 
   const locked = r.type === "AGE" && hasPendingAppealsFor(r.assocId, r.assocName);
   const lockAlert = document.getElementById("resultAppealLockAlert");
-  if (locked) {
-    lockAlert.classList.remove("hidden");
-    lockAlert.textContent = "⛔ لا يمكن اعتماد هذه الجمعية الانتخابية قبل البت في جميع الطعون العالقة لدى مدير الشباب والرياضة.";
-  } else lockAlert.classList.add("hidden");
+  if (locked) { lockAlert.classList.remove("hidden"); lockAlert.textContent = "⛔ لا يمكن اعتماد هذه الجمعية الانتخابية قبل البت في جميع الطعون العالقة لدى مدير الشباب والرياضة."; }
+  else lockAlert.classList.add("hidden");
   validateAccreditationLock();
 
   document.getElementById("resultSummaryBox").innerHTML = `<b>${r.assocName}</b> (${r.type}) | الحضور: <b>${r.presentCount}/${r.totalPaid}</b> | الحالة: <b>${r.accredited ? "معتمد ومرفوع ✅" : "بانتظار الاعتماد ⏳"}</b>`;
@@ -1764,7 +1566,7 @@ function renderSelectedResult() {
 }
 
 Object.assign(window, {
-  quickFill, exportFullBackup, handleLogin, logout,
+  quickFill, resetToFreshDemoState, exportFullBackup, handleLogin, logout,
   createAssociation, changeAssocStatus, deleteAssociation, renewAssocCode,
   onMemberCategoryChange, addMemberWithReason, strikeMember,
   registerCandidate, decideCandidate, escalateCandidateToAppeal,
