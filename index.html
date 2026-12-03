@@ -3,61 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AssociaTech-DZ | وزارة الرياضة — المنصة الذكية لحوكمة الجمعيات الرياضية</title>
+  <title>AssociaTech-DZ | البوابة الرقمية الموحدة لحوكمة الجمعيات الرياضية</title>
   <style>
     :root{
-      --primary:#065f37;--primary-2:#0e9f5a;--secondary:#0d9488;--success:#16835d;--warning:#d97706;--danger:#ce3543;--purple:#6d28d9;--blue:#1d4ed8;
-      --bg:#f2f7f4;--card:rgba(255,255,255,.96);--text:#0f291e;--muted:#536b5f;--border:#d5e6dc;--shadow:0 12px 32px rgba(6,95,55,.09);--radius:20px;
+      --primary:#065f37;--primary-2:#0e9f5a;--danger:#ce3543;--warning:#d97706;--purple:#6d28d9;--blue:#1d4ed8;
+      --bg:#f2f7f4;--card:rgba(255,255,255,.96);--text:#0f291e;--muted:#536b5f;--border:#d5e6dc;--shadow:0 12px 32px rgba(6,95,55,.09);
     }
     *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
     body{
       margin:0;color:var(--text);line-height:1.65;min-height:100vh;
       background-color:var(--bg);
-      background-image:linear-gradient(rgba(244,250,247,.84),rgba(244,250,247,.88)),url("Download Abstract Green and Red Presentation Background.jpg");
+      background-image:linear-gradient(rgba(244,250,247,.86),rgba(244,250,247,.90)),url("./assets/bg.jpg");
       background-size:cover;background-position:center;background-attachment:fixed;
     }
     button,input,select,textarea{font:inherit}
     button{transition:all .18s ease;cursor:pointer}
-    button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 18px rgba(6,95,55,.15)}
+    button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(6,95,55,.15)}
     button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 
-    /* ==================== شاشة الدخول ==================== */
+    /* الترويسة الرسمية الجزائرية */
+    .gov-banner{text-align:center;margin-bottom:14px}
+    .gov-republic{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#0f291e;background:rgba(255,255,255,.85);padding:4px 14px;border-radius:999px;border:1px solid var(--border)}
+    .gov-ministry{font-size:14px;font-weight:850;color:var(--primary);margin-top:4px}
+    .platform-title-fancy{
+      margin:6px 0 2px;font-size:30px;font-weight:950;letter-spacing:.5px;
+      background:linear-gradient(135deg,#065f37,#0e9f5a 55%,#ce3543);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .platform-subtitle{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
+
+    /* شاشة الدخول */
     .login-wrapper{
       min-height:100vh;display:grid;place-items:center;padding:24px;
-      background-image:linear-gradient(135deg,rgba(4,54,31,.82),rgba(6,95,55,.72),rgba(206,53,67,.35)),url("Download Abstract Green and Red Presentation Background.jpg");
+      background-image:linear-gradient(135deg,rgba(4,54,31,.82),rgba(6,95,55,.72),rgba(206,53,67,.32)),url("./assets/bg.jpg");
       background-size:cover;background-position:center;
     }
-    .login-card{width:min(100%,490px);padding:32px;border:1px solid rgba(255,255,255,.55);border-radius:30px;background:rgba(255,255,255,.97);box-shadow:0 30px 80px rgba(0,0,0,.28);position:relative;overflow:hidden}
+    .login-card{width:min(100%,500px);padding:30px;border:1px solid rgba(255,255,255,.55);border-radius:30px;background:rgba(255,255,255,.97);box-shadow:0 30px 80px rgba(0,0,0,.28);position:relative;overflow:hidden}
     .login-accent-bar{position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#065f37,#0e9f5a,#c59b27,#ce3543)}
-    .login-header{text-align:center;margin-bottom:20px}
-    .login-logo-img{max-width:210px;max-height:140px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:16px}
-    .login-header h1{margin:0;color:var(--primary);font-size:24px;font-weight:900}
-    .login-header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .login-logo-img{width:110px;height:110px;object-fit:contain;margin:8px auto;display:block;border-radius:20px;box-shadow:0 8px 20px rgba(6,95,55,.15);background:#fff;padding:4px}
 
-    /* ==================== الشريط العلوي ==================== */
+    /* الشريط العلوي */
     .topbar{position:sticky;top:0;z-index:40;background:linear-gradient(110deg,#043d23,#065f37 60%,#0e9f5a);color:#fff;padding:10px clamp(14px,3vw,32px);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;box-shadow:0 10px 28px rgba(6,95,55,.22)}
     .brand{display:flex;align-items:center;gap:12px}
-    .brand-logo{width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;object-fit:contain;box-shadow:0 4px 12px rgba(0,0,0,.15)}
-    .brand h1{margin:0;font-size:17px;font-weight:850}
-    .brand p{margin:2px 0 0;font-size:12px;color:#d6f5e6}
+    .brand-logo{width:48px;height:48px;border-radius:12px;background:#fff;padding:3px;object-fit:contain}
+    .brand h1{margin:0;font-size:16px;font-weight:900}
+    .brand p{margin:0;font-size:11.5px;color:#d6f5e6}
     .user-session-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .role-pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.32);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
     .top-action-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;padding:6px 13px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
     .notif-count{background:#ce3543;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
 
-    /* ==================== إطار البحث المنسدل ==================== */
-    .search-dropdown{background:rgba(255,255,255,.97);border-bottom:2px solid var(--primary-2);box-shadow:0 14px 30px rgba(6,95,55,.12);padding:16px clamp(14px,3vw,32px);animation:slideDown .22s ease}
-    @keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+    /* البحث المنسدل */
+    .search-dropdown{background:rgba(255,255,255,.97);border-bottom:2px solid var(--primary-2);box-shadow:0 14px 30px rgba(6,95,55,.12);padding:16px clamp(14px,3vw,32px)}
 
-    /* ==================== شبكة البوابات ==================== */
-    .container{max-width:1380px;margin:26px auto;padding:0 clamp(14px,2.5vw,28px) 60px}
-    .gates-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:16px}
-    .gate-tile{position:relative;border-radius:24px;padding:24px 20px;color:#fff;cursor:pointer;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.14);transition:transform .2s ease,box-shadow .2s ease;display:flex;flex-direction:column;justify-content:space-between;min-height:175px}
-    .gate-tile:hover{transform:translateY(-5px) scale(1.01);box-shadow:0 20px 38px rgba(0,0,0,.2)}
-    .gate-tile .gate-icon{font-size:34px;margin-bottom:10px;background:rgba(255,255,255,.2);width:58px;height:58px;border-radius:18px;display:grid;place-items:center}
-    .gate-tile h3{margin:0;font-size:18px;font-weight:900}
-    .gate-tile p{margin:6px 0 0;font-size:12.5px;opacity:.93;line-height:1.5}
-    .gate-tile .gate-badge{position:absolute;top:16px;left:16px;background:rgba(255,255,255,.25);backdrop-filter:blur(4px);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800}
+    /* البوابات */
+    .container{max-width:1380px;margin:22px auto;padding:0 clamp(14px,2.5vw,28px) 60px}
+    .gates-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:18px;margin-top:16px}
+    .gate-tile{position:relative;border-radius:24px;padding:22px 20px;color:#fff;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.14);transition:transform .2s ease;display:flex;flex-direction:column;justify-content:space-between;min-height:170px}
+    .gate-tile:hover{transform:translateY(-4px)}
+    .gate-icon{font-size:32px;background:rgba(255,255,255,.2);width:54px;height:54px;border-radius:16px;display:grid;place-items:center;margin-bottom:10px}
+    .gate-tile h3{margin:0;font-size:17px;font-weight:900}
+    .gate-tile p{margin:5px 0 0;font-size:12px;opacity:.92}
+    .gate-badge{position:absolute;top:14px;left:14px;background:rgba(255,255,255,.25);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
 
     .gate-green{background:linear-gradient(135deg,#065f37,#10b981)}
     .gate-blue{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
@@ -65,16 +72,15 @@
     .gate-purple{background:linear-gradient(135deg,#5b21b6,#8b5cf6)}
     .gate-crimson{background:linear-gradient(135deg,#9f1239,#e11d48)}
     .gate-teal{background:linear-gradient(135deg,#115e59,#14b8a6)}
-    .gate-slate{background:linear-gradient(135deg,#1e293b,#475569)}
 
-    /* ==================== الإطار المنبثق للبوابات ==================== */
-    .gate-modal-backdrop{position:fixed;inset:0;background:rgba(10,25,18,.68);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
-    .gate-modal-box{background:var(--bg);width:min(100%,1260px);max-height:92vh;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 70px rgba(0,0,0,.32)}
-    .gate-modal-header{padding:16px 24px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px}
-    .gate-modal-header h2{margin:0;font-size:18px;font-weight:850}
-    .gate-modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+    /* النوافذ المنبثقة */
+    .gate-modal-backdrop{position:fixed;inset:0;background:rgba(10,25,18,.68);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center;padding:14px}
+    .gate-modal-box{background:var(--bg);width:min(100%,1260px);max-height:92vh;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 70px rgba(0,0,0,.32)}
+    .gate-modal-header{padding:15px 22px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+    .gate-modal-header h2{margin:0;font-size:17px;font-weight:850}
+    .gate-modal-body{padding:18px 22px;overflow-y:auto;flex:1}
 
-    /* ==================== البطاقات والعناصر ==================== */
+    /* البطاقات والجداول */
     .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
     .card-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7f2ec;padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap;gap:10px}
     .card-header h3{margin:0;font-size:15px;font-weight:850;color:var(--primary)}
@@ -84,7 +90,6 @@
 
     label{display:block;font-size:12px;font-weight:750;margin:0 0 5px;color:#274738}
     input,select,textarea{width:100%;padding:9px 12px;border:1px solid #cde0d5;border-radius:10px;font-size:13px;background:#fbfdfc;color:#0f291e;outline:none}
-    input:focus,select:focus,textarea:focus{border-color:#0e9f5a;box-shadow:0 0 0 3px rgba(14,159,90,.14)}
     .btn{padding:8px 14px;border:0;border-radius:10px;font-weight:750;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-primary{background:linear-gradient(135deg,#065f37,#0e9f5a);color:#fff}
     .btn-success{background:linear-gradient(135deg,#12805d,#1da47b);color:#fff}
@@ -98,76 +103,78 @@
     table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
     th,td{padding:9px 11px;border-bottom:1px solid #eaf3ee;text-align:right;vertical-align:middle}
     th{background:#f0f8f4;color:#1e4735;font-weight:800;white-space:nowrap}
-    tbody tr:hover{background:#f7fcf9}
     .badge{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
     .badge-ok{background:#e2f5ec;color:#126c4a}.badge-danger{background:#feecee;color:#aa2d3a}.badge-warn{background:#fff2df;color:#a95a11}.badge-info{background:#e5f1fb;color:#216393}
 
     .kpi-box{background:linear-gradient(135deg,#fff,#f5fbf7);border:1px solid #d5e6dc;border-radius:15px;padding:15px;border-right:4px solid var(--primary-2)}
     .kpi-title{font-size:12px;color:var(--muted);font-weight:750}.kpi-value{font-size:24px;font-weight:900;margin-top:4px;color:var(--text)}
 
+    /* الرسوم البيانية (دائرة نسبية + أعمدة) */
+    .donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
+    .bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12px}
+    .bar-label{width:120px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar-track{flex:1;height:14px;background:#e6f2ec;border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;background:linear-gradient(90deg,#065f37,#10b981);border-radius:999px}
+
     .alert{padding:11px 14px;border-radius:12px;font-size:13px;margin-bottom:12px;font-weight:650}
     .alert-danger{background:#fff0f1;color:#a92c38;border:1px solid #f2c7cb}
     .alert-info{background:#edf6ff;color:#245e90;border:1px solid #d0e6fa}
-    .ephemeral-code{background:#fffbeb;border:2px dashed #d97706;padding:12px;border-radius:12px;margin-top:10px;text-align:center;font-weight:700}
-
     .checklist-box{background:#f7fbf9;border:1px solid #cfe3d8;border-radius:14px;padding:14px;margin:10px 0}
     .chk-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:600;cursor:pointer}
     .chk-row input[type="checkbox"]{width:auto;transform:scale(1.2)}
     .official-doc{background:#fff;border:1px solid #b7c9bf;padding:20px;border-radius:12px;font-size:13px;margin-top:12px}
-    .doc-republic{text-align:center;font-weight:900;font-size:15px}
-    .doc-ministry{text-align:center;font-weight:800;font-size:14px;color:#1f4b37;margin-bottom:10px}
-    .doc-box-title{text-align:center;background:#eff7f2;border:1px solid #c5dfd0;padding:8px;font-weight:850;border-radius:8px;margin-bottom:10px}
 
     .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
-    .modal{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
-
-    .toast-container{position:fixed;bottom:20px;left:20px;z-index:1100;display:flex;flex-direction:column;gap:8px;max-width:420px}
-    .toast{padding:11px 15px;border-radius:12px;color:#fff;font-size:13px;font-weight:700;box-shadow:0 10px 25px rgba(0,0,0,.18)}
+    .modal{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:86vh;overflow-y:auto;padding:20px}
+    .toast-container{position:fixed;bottom:20px;left:20px;z-index:1100;display:flex;flex-direction:column;gap:8px}
+    .toast{padding:11px 15px;border-radius:12px;color:#fff;font-size:13px;font-weight:700}
     .toast-ok{background:#12805d}.toast-err{background:#b93745}.toast-info{background:#065f37}
-
     .hidden{display:none!important}
-    @media print{body{background:#fff}.topbar,.search-dropdown,.gates-grid,.no-print,.toast-container,button{display:none!important}}
   </style>
 </head>
 <body>
 
-  <!-- قائمة 69 ولاية جزائرية مع الإكمال التلقائي -->
   <datalist id="dz-wilayas"></datalist>
 
-  <!-- ==================== شاشة الدخول ==================== -->
+  <!-- ==================== شاشة الدخول (رمز الدخول فقط) ==================== -->
   <div id="loginSection" class="login-wrapper">
     <div class="login-card">
       <div class="login-accent-bar"></div>
-      <div class="login-header">
-        <img src="associatech_logo.jpg" alt="شعار AssociaTech-DZ" class="login-logo-img" onerror="this.style.display='none'" />
-        <h1>AssociaTech-DZ</h1>
-        <p>وزارة الرياضة — البوابة الرقمية الموحدة لحوكمة الجمعيات الرياضية<br>69 ولاية • مزامنة فورية مع التطبيقات • فصل كامل للصلاحيات</p>
+      <div class="gov-banner">
+        <div class="gov-republic">
+          <svg width="24" height="16" viewBox="0 0 24 16" style="border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.2)">
+            <rect width="12" height="16" fill="#006233"/><rect x="12" width="12" height="16" fill="#fff"/>
+            <path d="M13.5 5.2a3.5 3.5 0 1 0 0 5.6 2.8 2.8 0 1 1 0-5.6z" fill="#d21034"/>
+            <polygon points="13.8,6.7 14.3,7.9 15.6,7.9 14.6,8.7 15,9.9 13.8,9.1 12.6,9.9 13,8.7 12,7.9 13.3,7.9" fill="#d21034"/>
+          </svg>
+          الجمهورية الجزائرية الديمقراطية الشعبية
+        </div>
+        <div class="gov-ministry">وزارة الرياضة</div>
+        <img src="./assets/logo.jpg" alt="شعار AssociaTech-DZ" class="login-logo-img" onerror="this.style.display='none'" />
+        <h1 class="platform-title-fancy">AssociaTech-DZ</h1>
+        <p class="platform-subtitle">البوابة الرقمية الموحدة لحوكمة الجمعيات الرياضية</p>
       </div>
 
       <div id="loginMsg" class="alert alert-danger hidden"></div>
 
-      <div style="margin-bottom:12px;">
-        <label>اسم المستخدم (Username)</label>
-        <input id="loginUser" placeholder="مثال: admin أو DJS-04-BUREAU" />
-      </div>
       <div style="margin-bottom:16px;">
-        <label>رمز الدخول السري (Access Code)</label>
-        <input id="loginCode" type="password" placeholder="أدخل رمز الدخول..." />
+        <label>رمز الدخول السري (Access Code فقط)</label>
+        <input id="loginCode" type="password" placeholder="أدخل رمز الدخول..." onkeydown="if(event.key==='Enter')handleLogin()" />
       </div>
 
-      <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="handleLogin()">🔐 تسجيل الدخول إلى الفضاء المخصص</button>
+      <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="handleLogin()">🔐 الدخول الآمن إلى المنصة</button>
 
       <div style="margin-top:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn btn-outline btn-sm" onclick="document.getElementById('demoCreds').classList.toggle('hidden')">رموز الدخول التجريبية</button>
-        <button class="btn btn-warning btn-sm" onclick="resetToFreshDemoState()">🔄 إعادة ضبط البيانات</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('demoCreds').classList.toggle('hidden')">أكواد الدخول التجريبية</button>
+        <button class="btn btn-warning btn-sm" onclick="resetToFreshDemoState()">🔄 توليد البيانات الجديدة (10 ولايات / 32 جمعية)</button>
       </div>
 
       <div id="demoCreds" class="hidden" style="margin-top:10px; background:#f8fafc; padding:12px; border-radius:12px; font-size:12px; border:1px solid var(--border);">
-        <div style="margin-bottom:6px;"><b>وضع الاختبار الشامل (كل الأدوار):</b> <code>admin</code> / <code>ADMIN-2026</code> <button class="btn btn-purple btn-sm" onclick="quickFill('admin','ADMIN-2026')">تعبئة</button></div>
-        <div style="margin-bottom:6px;"><b>مكتب الجمعيات (04):</b> <code>DJS-04-BUREAU</code> / <code>DJS-04-8821</code> <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-BUREAU','DJS-04-8821')">تعبئة</button></div>
-        <div style="margin-bottom:6px;"><b>مدير الرياضة (04):</b> <code>DJS-04-DIRECTOR</code> / <code>DIR-04-7777</code> <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-DIRECTOR','DIR-04-7777')">تعبئة</button></div>
-        <div style="margin-bottom:6px;"><b>الإدارة المركزية (وزارة الرياضة):</b> <code>MJS-ADMIN</code> / <code>MJS-2026-1111</code> <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-ADMIN','MJS-2026-1111')">تعبئة</button></div>
-        <div><b>وزير الرياضة:</b> <code>MJS-MINISTER</code> / <code>MIN-2026-9999</code> <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-MINISTER','MIN-2026-9999')">تعبئة</button></div>
+        <div style="margin-bottom:5px;"><b>الاختبار الشامل:</b> <code>ADMIN-2026</code> <button class="btn btn-purple btn-sm" onclick="quickFill('ADMIN-2026')">تعبئة</button></div>
+        <div style="margin-bottom:5px;"><b>مكتب الجمعيات (أم البواقي 04):</b> <code>DJS-04-8821</code> <button class="btn btn-primary btn-sm" onclick="quickFill('DJS-04-8821')">تعبئة</button></div>
+        <div style="margin-bottom:5px;"><b>مدير الشباب والرياضة (04):</b> <code>DIR-04-7777</code> <button class="btn btn-primary btn-sm" onclick="quickFill('DIR-04-7777')">تعبئة</button></div>
+        <div style="margin-bottom:5px;"><b>الإدارة المركزية (وزارة الرياضة):</b> <code>MJS-2026-1111</code> <button class="btn btn-primary btn-sm" onclick="quickFill('MJS-2026-1111')">تعبئة</button></div>
+        <div><b>وزير الرياضة:</b> <code>MIN-2026-9999</code> <button class="btn btn-primary btn-sm" onclick="quickFill('MIN-2026-9999')">تعبئة</button></div>
       </div>
     </div>
   </div>
@@ -176,10 +183,10 @@
   <div id="appSection" class="hidden">
     <div class="topbar no-print">
       <div class="brand">
-        <img src="associatech_logo.jpg" alt="شعار" class="brand-logo" onerror="this.style.display='none'" />
+        <img src="./assets/logo.jpg" alt="شعار" class="brand-logo" onerror="this.style.display='none'" />
         <div>
-          <h1>AssociaTech-DZ | وزارة الرياضة</h1>
-          <p id="emailBridgeStatusBar">بريد المديرية المرتبط: billallouaar81@gmail.com</p>
+          <h1>الجمهورية الجزائرية الديمقراطية الشعبية • وزارة الرياضة</h1>
+          <p><b>AssociaTech-DZ</b> — البوابة الرقمية الموحدة لحوكمة الجمعيات الرياضية</p>
         </div>
       </div>
       <div class="user-session-bar">
@@ -191,10 +198,9 @@
       </div>
     </div>
 
-    <!-- إطار البحث المنسدل -->
     <div id="searchDropdownPanel" class="search-dropdown hidden no-print">
       <div class="grid-4" style="max-width:1380px; margin:0 auto;">
-        <div><label>🔍 بحث عام</label><input id="fltQuery" placeholder="اسم الجمعية، عضو، ملف..." oninput="renderAll()" /></div>
+        <div><label>🔍 بحث عام</label><input id="fltQuery" placeholder="club-04-01، عضو..." oninput="renderAll()" /></div>
         <div>
           <label>نوع الجمعية العامة</label>
           <select id="fltType" onchange="renderAll()">
@@ -204,27 +210,19 @@
             <option value="AGE">الجمعية العامة الانتخابية</option>
           </select>
         </div>
-        <div>
-          <label>الولاية (69 ولاية - إكمال تلقائي)</label>
-          <input id="fltWilaya" list="dz-wilayas" placeholder="اكتب اسم الولاية أو رقمها..." oninput="renderAll()" />
-        </div>
-        <div>
-          <label>تاريخ الإجراء</label>
-          <input id="fltDate" type="date" onchange="renderAll()" />
-        </div>
+        <div><label>الولاية (69 ولاية)</label><input id="fltWilaya" list="dz-wilayas" placeholder="اكتب اسم الولاية..." oninput="renderAll()" /></div>
+        <div><label>تاريخ الإجراء</label><input id="fltDate" type="date" onchange="renderAll()" /></div>
       </div>
     </div>
 
-    <!-- واجهة البوابات المخصصة حسب الدور -->
     <div class="container">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,.88); padding:14px 20px; border-radius:18px; border:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,.9); padding:14px 20px; border-radius:18px; border:1px solid var(--border);">
         <div>
-          <h2 id="roleWorkspaceTitle" style="margin:0; color:var(--primary); font-size:20px;">البوابات الرقمية</h2>
-          <p id="roleWorkspaceSub" style="margin:2px 0 0; color:var(--muted); font-size:13px;">تظهر فقط البوابات المخوّلة لصلاحية حسابك</p>
+          <h2 id="roleWorkspaceTitle" style="margin:0; color:var(--primary); font-size:19px;">البوابات الرقمية</h2>
+          <p style="margin:2px 0 0; color:var(--muted); font-size:12.5px;">البنية مفصولة تقنياً: ملف مستقل لكل جمعية لتسريع التصفح</p>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="exportFullBackup()">💾 تحميل نسخة احتياطية</button>
+        <button class="btn btn-outline btn-sm" onclick="resetToFreshDemoState()">🔄 إعادة توليد البيانات (32 جمعية)</button>
       </div>
-
       <div id="gatesGrid" class="gates-grid"></div>
     </div>
   </div>
@@ -241,23 +239,19 @@
         <!-- 1. مكتب الجمعيات: الجمعيات المسجلة -->
         <div id="gate-assoc" class="gate-section hidden">
           <div class="card">
-            <div class="card-header"><h3>+ إضافة جمعية رياضية جديدة</h3></div>
+            <div class="card-header"><h3>+ إضافة جمعية جديدة (توليد كود دخول مباشر)</h3></div>
             <div class="grid-3">
-              <div><label>اسم الجمعية</label><input id="newAssocName" placeholder="الجمعية الرياضية 004" /></div>
-              <div><label>رقم الاعتماد</label><input id="newAssocAcc" placeholder="04/2026/004" /></div>
+              <div><label>اسم الجمعية (مثال: club-04-10)</label><input id="newAssocName" /></div>
               <div><label>الولاية (69 ولاية)</label><input id="newAssocWilaya" list="dz-wilayas" value="04 أم البواقي" /></div>
-              <div><label>اسم المستخدم</label><input id="newAssocUser" placeholder="ASSOC-004" /></div>
               <div><label>البريد الإلكتروني</label><input id="newAssocEmail" type="email" /></div>
-              <div><label>الحالة</label><select id="newAssocStatus"><option>نشطة</option><option>متوقفة</option><option>معاقبة</option></select></div>
             </div>
-            <button class="btn btn-primary" style="margin-top:12px;" onclick="createAssociation()">+ إنشاء الحساب وإرسال الرمز</button>
-            <div id="ephemeralCodeBox" class="ephemeral-code hidden"></div>
+            <button class="btn btn-primary" style="margin-top:10px;" onclick="createAssociation()">+ إنشاء الجمعية وتوليد الكود</button>
           </div>
           <div class="card">
-            <div class="card-header"><h3>قائمة الجمعيات المسجلة</h3></div>
+            <div class="card-header"><h3>الجمعيات المسجلة</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>الجمعية</th><th>الولاية / الاعتماد</th><th>المستخدم</th><th>البريد</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+                <thead><tr><th>الجمعية</th><th>الولاية</th><th>كود الدخول</th><th>الحالة</th><th>إجراءات</th></tr></thead>
                 <tbody id="assocTableBody"></tbody>
               </table>
             </div>
@@ -267,10 +261,10 @@
         <!-- 2. مكتب الجمعيات: تسيير الجمعيات العامة -->
         <div id="gate-ga" class="gate-section hidden">
           <div class="card" style="border:2px solid #2563eb; background:#f8fbff;">
-            <div class="card-header"><h3 style="color:#1e3a8a;">📥 إطار استقبال طلبات الجمعيات العامة (التأشير بعد الترخيص وتعيين الممثل)</h3></div>
+            <div class="card-header"><h3 style="color:#1e3a8a;">📥 طلبات الجمعيات العامة الواردة (معاينة الملف عبر البريد + إرسال الاستدعاءات)</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>الجمعية</th><th>نوع الجمعية</th><th>التاريخ والوقت والمكان</th><th>الحالة</th><th>الإجراء</th></tr></thead>
+                <thead><tr><th>الجمعية</th><th>نوع الجمعية</th><th>الموعد والمكان</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
                 <tbody id="incomingGaRequestsBody"></tbody>
               </table>
             </div>
@@ -278,59 +272,42 @@
 
           <div class="card">
             <div class="card-header">
-              <h3>تفاصيل الجمعية المختارة، جدول الأعمال، وتعيين الممثل</h3>
-              <select id="dossierSelect" style="width:auto; min-width:300px;" onchange="renderSelectedDossier()"></select>
+              <h3>تفاصيل الجمعية، الأعضاء (تحديث حالة الاشتراك بتعليل)، والتأكيد النهائي</h3>
+              <select id="dossierSelect" style="width:auto; min-width:280px;" onchange="renderSelectedDossier()"></select>
             </div>
             <div id="dossierDetailsArea" class="hidden">
               <div class="alert alert-info" id="dossierMetaInfo"></div>
+
               <div class="checklist-box">
-                <h4 style="margin:0 0 8px; color:var(--primary);">📋 جدول الأعمال المرسل من الجمعية (مع إمكانية إضافة نقاط ملزمة)</h4>
+                <h4 style="margin:0 0 8px; color:var(--primary);">📋 جدول الأعمال (مع إمكانية إضافة نقاط ملزمة)</h4>
                 <ul id="dossierAgendaList" style="margin:0 0 10px; padding-right:18px; font-size:13px;"></ul>
                 <div style="display:flex; gap:8px;">
-                  <input id="bureauAgendaInput" placeholder="أضف نقطة إلزامية لجدول الأعمال..." />
+                  <input id="bureauAgendaInput" placeholder="أضف نقطة إلزامية..." />
                   <button class="btn btn-primary btn-sm" onclick="addMandatoryAgendaPoint()">+ إضافة</button>
                 </div>
               </div>
 
-              <div id="endOfTermElectiveBox" class="checklist-box hidden" style="background:#fffbeb; border-color:#f59e0b;">
-                <h4 style="margin:0 0 8px; color:#b45309;">🗳️ نهاية العهدة: تحديد تاريخ الجمعية الانتخابية</h4>
-                <div class="grid-3">
-                  <div><label>تاريخ الجمعية الانتخابية</label><input id="electiveTargetDate" type="date" /></div>
-                  <div style="display:flex; align-items:end;"><button class="btn btn-warning" onclick="openElectiveFromEndOfTerm()">فتح بوابة الترشحات</button></div>
-                </div>
-              </div>
-
               <div class="checklist-box" style="background:#eef8f2; border-color:#0e9f5a;">
-                <h4 style="margin:0 0 8px; color:var(--primary);">✅ التأشير بالموافقة وتعيين الممثل وإرسال الأمر بالانعقاد</h4>
+                <h4 style="margin:0 0 8px; color:var(--primary);">✅ التأكيد النهائي بعد الترخيص + تعيين الممثل + إرسال التأكيد للأعضاء</h4>
                 <label class="chk-row"><input type="checkbox" id="gaLicenseVerifiedChk" onchange="toggleDispatchBtn()"> أؤكد استلام ومعاينة <b>الترخيص بعقد الجمعية العامة</b></label>
                 <div class="grid-4" style="margin-top:8px;">
                   <div><label>ممثل المديرية المعتمد</label><select id="approvedRepSelect"></select></div>
-                  <div><label>التاريخ (تلقائي)</label><input id="sessionDateOnly" type="date" /></div>
-                  <div><label>الوقت (تلقائي)</label><input id="sessionTimeOnly" type="time" /></div>
-                  <div><label>المكان (تلقائي)</label><input id="sessionPlace" /></div>
+                  <div><label>التاريخ</label><input id="sessionDateOnly" type="date" /></div>
+                  <div><label>الوقت</label><input id="sessionTimeOnly" type="time" /></div>
+                  <div><label>المكان</label><input id="sessionPlace" /></div>
                 </div>
                 <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-                  <button id="dispatchCloudBtn" class="btn btn-primary" disabled onclick="approveGaAndDispatchToRep()">📤 الموافقة وتعيين الممثل وإرسال الأمر</button>
-                  <button class="btn btn-warning" onclick="sendElectronicInvitations()">📧 إرسال الاستدعاءات</button>
+                  <button class="btn btn-warning" onclick="sendInitialInvitations()">📧 1. إرسال الاستدعاءات لجميع الأعضاء (فور استلام الطلب)</button>
+                  <button id="dispatchCloudBtn" class="btn btn-primary" disabled onclick="approveGaAndDispatchToRep()">📤 2. إرسال الأمر للممثل + إرسال التأكيد النهائي للأعضاء</button>
                 </div>
               </div>
 
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>العضو</th><th>NIN</th><th>الصفة</th><th>الاشتراك</th></tr></thead>
+                  <thead><tr><th>العضو</th><th>NIN</th><th>الصفة</th><th>الاشتراك (اضغط للتحديث بتعليل)</th></tr></thead>
                   <tbody id="membersTableBody"></tbody>
                 </table>
               </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header"><h3>ممثلو المديرية (اعتماد الطلبات الواردة من تطبيق الممثل)</h3></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>الممثل</th><th>NIN</th><th>الولاية</th><th>البريد</th><th>الحالة</th><th>القرار</th></tr></thead>
-                <tbody id="repsTableBody"></tbody>
-              </table>
             </div>
           </div>
         </div>
@@ -338,42 +315,11 @@
         <!-- 3. مكتب الجمعيات: الترشحات وإحالة الطعون -->
         <div id="gate-appeals" class="gate-section hidden">
           <div class="card">
-            <div class="card-header">
-              <h3>1. دراسة ملفات الترشح (صلاحية مكتب الجمعيات)</h3>
-              <a class="btn btn-outline btn-sm" href="https://mail.google.com/mail/u/0/#search/ترشح+OR+AssociaTech" target="_blank">📧 فتح بريد المديرية</a>
-            </div>
-            <div class="grid-3">
-              <div><label>الجمعية الانتخابية</label><select id="candDossierSelect"></select></div>
-              <div><label>المترشح</label><input id="candName" /></div>
-              <div><label>NIN</label><input id="candNin" /></div>
-              <div><label>البريد الإلكتروني</label><input id="candEmail" type="email" /></div>
-              <div><label>المنصب</label><select id="candPosition"><option>رئيس الجمعية</option><option>نائب الرئيس</option><option>أمين عام</option><option>أمين المال</option><option>عضو مكتب تنفيذي</option></select></div>
-              <div><label>وثائق الترشح (إجباري)</label><input id="candFile" type="file" accept=".pdf,image/*,.doc,.docx" /></div>
-            </div>
-            <button class="btn btn-purple" style="margin-top:10px;" onclick="registerCandidate()">+ تسجيل ملف الترشح</button>
-            <div class="table-wrap" style="margin-top:12px;">
+            <div class="card-header"><h3>ملفات الترشح (صلاحية مكتب الجمعيات)</h3></div>
+            <div class="table-wrap">
               <table>
-                <thead><tr><th>الجمعية</th><th>المترشح والمنصب</th><th>الملف وبريد المديرية</th><th>قرار المكتب</th><th>الإجراء</th></tr></thead>
+                <thead><tr><th>الجمعية</th><th>المترشح والمنصب</th><th>الملف</th><th>الحالة</th><th>القرار</th></tr></thead>
                 <tbody id="candidatesTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header"><h3>2. تسجيل الطعون وإحالتها لمدير الرياضة</h3></div>
-            <div class="grid-3">
-              <div><label>الجمعية المعنية</label><select id="appealDossierSelect"></select></div>
-              <div><label>صاحب الطعن</label><input id="appealName" /></div>
-              <div><label>NIN</label><input id="appealNin" /></div>
-              <div><label>البريد الإلكتروني</label><input id="appealEmail" type="email" /></div>
-              <div><label>ملف الطعن</label><input id="appealFile" type="file" accept=".pdf,image/*,.doc,.docx" /></div>
-              <div><label>التعليل الكتابي (إجباري)</label><input id="appealSubject" /></div>
-            </div>
-            <button class="btn btn-warning" style="margin-top:10px;" onclick="registerAppealForDirector()">📨 تسجيل الطعن وإحالته للمدير</button>
-            <div class="table-wrap" style="margin-top:12px;">
-              <table>
-                <thead><tr><th>الجمعية</th><th>صاحب الطعن</th><th>التعليل والملف</th><th>الحالة</th><th>قرار المدير</th></tr></thead>
-                <tbody id="bureauAppealsBody"></tbody>
               </table>
             </div>
           </div>
@@ -384,28 +330,15 @@
           <div class="card">
             <div class="card-header">
               <h3>تدقيق نتائج الجلسة واعتماد المحضر بعد موافقة المفتشية</h3>
-              <select id="resultSelect" style="width:auto; min-width:300px;" onchange="renderSelectedResult()"></select>
+              <select id="resultSelect" style="width:auto; min-width:280px;" onchange="renderSelectedResult()"></select>
             </div>
             <div id="resultVerifyArea" class="hidden">
               <div id="resultSummaryBox" class="alert alert-info"></div>
               <div class="checklist-box">
-                <div class="grid-2">
-                  <label class="chk-row"><input type="checkbox" class="req-chk" onchange="validateAccreditationLock()"> الترخيص بعقد الاجتماع</label>
-                  <label class="chk-row"><input type="checkbox" class="req-chk" onchange="validateAccreditationLock()"> التقرير المالي والأدبي</label>
-                  <label class="chk-row"><input type="checkbox" class="req-chk" onchange="validateAccreditationLock()"> وصل تسديد الاشتراكات</label>
-                  <label class="chk-row"><input type="checkbox" class="req-chk" onchange="validateAccreditationLock()"> الاستدعاءات ومحضر استلامها</label>
-                </div>
-                <div class="grid-3" style="margin-top:10px;">
-                  <div><label>تأشيرة المفتشية (إجباري)</label><input id="inspectionVisaRef" oninput="validateAccreditationLock()" /></div>
-                  <div><label>مبلغ الاشتراك (من الممثل)</label><input id="pvSubFeeReadonly" readonly /></div>
-                  <div><label>إيميل الجمعية</label><input id="pvAssocEmail" type="email" /></div>
-                </div>
-                <div style="margin-top:12px; display:flex; gap:10px;">
-                  <button id="accreditBtn" class="btn btn-success" disabled onclick="accreditAndArchivePV()">✅ اعتماد المحضر + مسح المعطيات + الأرشفة</button>
-                  <button class="btn btn-outline" onclick="window.print()">🖨️ طباعة</button>
-                </div>
+                <label class="chk-row"><input type="checkbox" class="req-chk" onchange="validateAccreditationLock()"> معاينة جميع الوثائق القانونية وتأشيرة المفتشية</label>
+                <input id="inspectionVisaRef" placeholder="مرجع وتاريخ تأشيرة المفتشية..." oninput="validateAccreditationLock()" style="margin-top:8px;" />
+                <button id="accreditBtn" class="btn btn-success" style="margin-top:10px;" disabled onclick="accreditAndArchivePV()">✅ اعتماد المحضر + مسح المعطيات المؤقتة + الأرشفة</button>
               </div>
-              <div id="pvPreviewBox" class="official-doc"></div>
             </div>
           </div>
         </div>
@@ -413,98 +346,70 @@
         <!-- 5. مكتب الجمعيات: مركز الإشعارات -->
         <div id="gate-notify" class="gate-section hidden">
           <div class="card">
-            <div class="card-header"><h3>إرسال إشعار رسمي للجمعيات</h3></div>
-            <div class="grid-2">
-              <div><label>المستهدفون</label><select id="notifyTarget"></select></div>
-              <div><label>عنوان الإشعار</label><input id="notifyTitle" /></div>
-            </div>
-            <div style="margin-top:10px;"><label>نص الإشعار</label><textarea id="notifyBody" rows="3"></textarea></div>
-            <button class="btn btn-primary" style="margin-top:10px;" onclick="sendBroadcastNotification()">📨 إرسال الإشعار</button>
-          </div>
-          <div class="card">
-            <div class="card-header"><h3>سجل الإشعارات</h3></div>
+            <div class="card-header"><h3>سجل الإشعارات الصادرة</h3></div>
             <div id="notificationsHistory"></div>
           </div>
         </div>
 
-        <!-- 6. مدير الرياضة (صلاحية حصرية للبت في الطعون والسجل الولائي) -->
+        <!-- 6. بوابة مدير الشباب والرياضة (إحصائيات + سجل رقمي + دراسة الطعون مع حذفها فور الرد) -->
         <div id="gate-director" class="gate-section hidden">
           <div class="grid-4" id="dirKpis" style="margin-bottom:14px;"></div>
           <div class="card">
-            <div class="card-header">
-              <h3>⚖️ دراسة الطعون ومعاينة الملفات والبت فيها (صلاحية مدير الرياضة)</h3>
-              <a class="btn btn-outline btn-sm" href="https://mail.google.com/mail/u/0/#search/طعن+OR+APPEAL" target="_blank">📧 بريد المديرية (الطعون)</a>
-            </div>
+            <div class="card-header"><h3>⚖️ خانة دراسة الطعون العالقة (تُحذف تلقائياً فور الرد وتُسجل في السجل الرقمي)</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>الجمعية</th><th>صاحب الطعن</th><th>التعليل والملف (معاينة + إيميل)</th><th>الحالة</th><th>قرار مدير الرياضة</th></tr></thead>
-                <tbody id="directorAppealsBody"></tbody>
+                <thead><tr><th>الجمعية</th><th>صاحب الطعن</th><th>التعليل والملف</th><th>قرار المدير</th></tr></thead>
+                <tbody id="directorPendingAppealsBody"></tbody>
               </table>
             </div>
           </div>
           <div class="card">
-            <div class="card-header"><h3>السجل الرقمي الولائي للتدقيق</h3></div>
+            <div class="card-header"><h3>📘 السجل الرقمي الولائي (الطعون المعالجة، الترشحات، وحالات الجمعيات)</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>التوقيت</th><th>الفاعل</th><th>العملية</th><th>التفاصيل</th></tr></thead>
-                <tbody id="wilayaAuditBody"></tbody>
+                <thead><tr><th>التوقيت</th><th>العملية</th><th>التفاصيل</th></tr></thead>
+                <tbody id="directorDigitalRegisterBody"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- 7. الإدارة المركزية (وزارة الرياضة): أرشيف المحاضر والإحصائيات -->
-        <div id="gate-mjs-archive" class="gate-section hidden">
-          <div class="grid-4" id="mjsKpis" style="margin-bottom:14px;"></div>
+        <!-- 7. بوابة وزير الرياضة والإدارة المركزية (الأرشيف + المديريات التفاعلية + الرسوم البيانية + تداخل الصلاحيات) -->
+        <div id="gate-minister-stats" class="gate-section hidden">
+          <div id="conflictAlertBox" class="alert alert-danger hidden"></div>
+
+          <!-- إطار بارز لعدد الجمعيات + إطار المديريات التفاعلي -->
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card" style="background:linear-gradient(135deg,#065f37,#0e9f5a); color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+              <div style="font-size:14px; font-weight:700; opacity:.9;">العدد الإجمالي للجمعيات الرياضية المسجلة وطنياً</div>
+              <div id="nationalTotalClubs" style="font-size:48px; font-weight:950; margin:6px 0;">0</div>
+              <div id="nationalStatsSub" style="font-size:12px; opacity:.9;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>🏢 المديريات الولائية (اضغط على أي مديرية لعرض إحصائياتها الشاملة)</h3></div>
+              <div id="directoratesButtonsGrid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- إطار الإحصائيات: دائرة نسبية وطنية + أعمدة بيانية لكل ولاية -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><h3>📊 النسبة الوطنية للجمعيات العامة المنعقدة</h3></div>
+              <div id="nationalDonutChart" class="donut-wrap"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>📈 نسبة الجمعيات العامة المنعقدة حسب كل ولاية</h3></div>
+              <div id="wilayaBarCharts"></div>
+            </div>
+          </div>
+
           <div class="card">
-            <div class="card-header"><h3>📊 أرشيف المحاضر المعتمدة ونتائج الانتخابات وطنياً (وزارة الرياضة)</h3></div>
+            <div class="card-header"><h3>📜 أرشيف المحاضر المعتمدة</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>الولاية</th><th>الجمعية</th><th>النوع</th><th>تاريخ الاعتماد</th><th>تأشيرة المفتشية</th><th>عرض</th></tr></thead>
+                <thead><tr><th>الولاية</th><th>الجمعية</th><th>النوع</th><th>تاريخ الاعتماد</th><th>تأشيرة المفتشية</th></tr></thead>
                 <tbody id="nationalPvBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- 8. الإدارة المركزية: إدارة المديريات الولائية (69 ولاية) -->
-        <div id="gate-mjs-djs" class="gate-section hidden">
-          <div class="card">
-            <div class="card-header"><h3>🏢 إنشاء حساب مديرية ولائية (69 ولاية)</h3></div>
-            <div class="grid-3">
-              <div><label>الولاية (إكمال تلقائي)</label><input id="newDjsWilayaFull" list="dz-wilayas" placeholder="مثال: 25 قسنطينة" /></div>
-              <div><label>البريد الرسمي للمديرية</label><input id="newDjsEmail" type="email" /></div>
-              <div style="display:flex; align-items:end;"><button class="btn btn-primary" style="width:100%;" onclick="createDirectorate()">إنشاء وإرسال الرموز</button></div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-header"><h3>المديريات الولائية المسجلة</h3></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>الولاية</th><th>حساب المكتب</th><th>حساب المدير</th><th>البريد</th><th>الحالة</th></tr></thead>
-                <tbody id="djsListBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- 9. وزير الرياضة: الرقابة والاختلالات والطعون الوطنية -->
-        <div id="gate-minister" class="gate-section hidden">
-          <div class="card">
-            <div class="card-header"><h3>🚨 متابعة الطعون عبر الوطن</h3></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>الولاية</th><th>الجمعية</th><th>صاحب الطعن</th><th>الموضوع</th><th>القرار</th></tr></thead>
-                <tbody id="ministerAppealsBody"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-header"><h3>سجل العمليات الحساسة والاختلالات الوطنية</h3></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>التوقيت</th><th>الولاية</th><th>الفاعل</th><th>العملية</th><th>التفاصيل</th></tr></thead>
-                <tbody id="centralAuditBody"></tbody>
               </table>
             </div>
           </div>
@@ -514,13 +419,13 @@
     </div>
   </div>
 
-  <!-- نافذة التأكيد / التعليل -->
+  <!-- نافذة التعليل -->
   <div id="actionModal" class="modal-backdrop hidden">
     <div class="modal" style="max-width:500px;">
       <h3 id="actionModalTitle" style="margin:0 0 8px; color:var(--primary);"></h3>
       <p id="actionModalDesc" style="margin:0 0 12px; font-size:13px; color:var(--muted);"></p>
       <div id="actionModalInputWrap" style="margin-bottom:14px;">
-        <label id="actionModalLabel">التعليل القانوني</label>
+        <label id="actionModalLabel">التعليل / مرجع وصل التسديد (إجباري)</label>
         <textarea id="actionModalInput" rows="3"></textarea>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -530,7 +435,7 @@
     </div>
   </div>
 
-  <!-- نافذة معاينة الملفات والإشعارات -->
+  <!-- نافذة معاينة شاملة (إحصائيات مديرية / مرفقات) -->
   <div id="genericModal" class="modal-backdrop hidden" onclick="if(event.target===this)this.classList.add('hidden')">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -551,9 +456,8 @@ const app = initializeApp({ projectId: "associatech-web", authDomain: "associate
 const db = getFirestore(app);
 const PORTAL_STATE_REF = doc(db, "associatech_dz", "portal_state");
 const EMAIL_BRIDGE_URL = "https://script.google.com/macros/s/AKfycbzS58QUlL4boVFNPj9B6np9FaaB9G6P7CCPW5_gX6xDlA-V2hJ18pmjdS1PV90Zo38/exec";
-const AES_SECRET_PASSPHRASE = "AssociaTech-DZ-2026-Gov-SecureKey!";
-const LOCAL_KEY = "associatech_dz_v10_roles_fixed";
-const SESSION_USER_KEY = "associatech_session_user";
+const LOCAL_KEY = "associatech_dz_v11_32clubs";
+const SESSION_KEY = "associatech_session_v11";
 
 const DZ_WILAYAS_69 = [
   "01 أدرار","02 الشلف","03 الأغواط","04 أم البواقي","05 باتنة","06 بجاية","07 بسكرة","08 بشار","09 البليدة","10 البويرة",
@@ -566,125 +470,176 @@ const DZ_WILAYAS_69 = [
 ];
 document.getElementById("dz-wilayas").innerHTML = DZ_WILAYAS_69.map(w => `<option value="${w}">`).join("");
 
+const TEN_WILAYAS = [
+  { code: "04", name: "أم البواقي" }, { code: "16", name: "الجزائر" }, { code: "25", name: "قسنطينة" },
+  { code: "31", name: "وهران" }, { code: "19", name: "سطيف" }, { code: "23", name: "عنابة" },
+  { code: "05", name: "باتنة" }, { code: "06", name: "بجاية" }, { code: "13", name: "تلمسان" }, { code: "30", name: "ورقلة" }
+];
+
 function extractWilayaCode(raw) { const m = String(raw || "").match(/^(\d{2})/); return m ? m[1] : String(raw || "").trim(); }
 function wilayaDisplay(code) { return DZ_WILAYAS_69.find(w => w.startsWith(String(code).padStart(2, "0"))) || code; }
-function gaTypeArabic(type) {
-  const t = String(type || "").toUpperCase();
-  if (t === "AGE" || t.includes("انتخاب")) return "الجمعية العامة الانتخابية";
-  if (t === "AGEX" || t.includes("استثنائ")) return "الجمعية العامة الاستثنائية";
-  return "الجمعية العامة العادية";
-}
+function gaTypeArabic(t) { return t === "AGE" ? "الجمعية العامة الانتخابية" : t === "AGEx" ? "الجمعية العامة الاستثنائية" : "الجمعية العامة العادية"; }
+function genCode(prefix) { return `${prefix}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`; }
 
-let currentUser = null, modalResolver = null, ignoreNextSnapshot = false;
+// توليد 32 جمعية موزعة على 10 ولايات بدءاً من أم البواقي (04) بحالات متنوعة
+function generateFresh32ClubsState() {
+  const associations = [], dossiers = [], candidates = [], appeals = [], results = [];
+  const gaTypes = ["AGO", "AGEx", "AGE"];
+  const clubStatuses = ["نشطة", "نشطة", "نشطة", "متوقفة", "معاقبة"];
+  const gaStatuses = ["HELD", "APPROVED", "PENDING", "POSTPONED"];
 
-function showToast(msg, type = "info") {
-  const el = document.createElement("div");
-  el.className = `toast toast-${type === "ok" ? "ok" : type === "err" ? "err" : "info"}`;
-  el.textContent = msg;
-  document.getElementById("toastContainer").appendChild(el);
-  setTimeout(() => el.remove(), 4200);
-}
-function toggleSearchDropdown() { document.getElementById("searchDropdownPanel").classList.toggle("hidden"); }
-function openGateModal(gateId, title, colorClass) {
-  document.querySelectorAll(".gate-section").forEach(s => s.classList.add("hidden"));
-  document.getElementById(gateId).classList.remove("hidden");
-  document.getElementById("gateModalTitle").textContent = title;
-  document.getElementById("gateModalHeader").className = `gate-modal-header ${colorClass}`;
-  document.getElementById("gateModalBackdrop").classList.remove("hidden");
-  renderAll();
-}
-function closeGateModal() { document.getElementById("gateModalBackdrop").classList.add("hidden"); }
+  const countsPerWilaya = [5, 4, 3, 3, 3, 3, 3, 3, 3, 2]; // المجموع = 32 جمعية
+  TEN_WILAYAS.forEach((w, wIdx) => {
+    const numClubs = countsPerWilaya[wIdx];
+    for (let c = 1; c <= numClubs; c++) {
+      const clubNum = String(c).padStart(2, "0");
+      const clubName = `club-${w.code}-${clubNum}`;
+      const clubId = clubName;
+      const accessCode = genCode(`CLB${w.code}`);
+      const status = clubStatuses[(wIdx + c) % clubStatuses.length];
+      associations.push({ id: clubId, wilaya: w.code, name: clubName, accessCode, email: `${clubName}@associatech.dz`, status });
 
-function openActionModal({ title, desc, label = "التعليل القانوني", needInput = true, danger = false }) {
-  return new Promise((resolve) => {
-    modalResolver = resolve;
-    document.getElementById("actionModalTitle").textContent = title;
-    document.getElementById("actionModalDesc").textContent = desc || "";
-    document.getElementById("actionModalLabel").textContent = label;
-    const inp = document.getElementById("actionModalInput"); inp.value = "";
-    document.getElementById("actionModalInputWrap").classList.toggle("hidden", !needInput);
-    const btn = document.getElementById("actionModalConfirmBtn");
-    btn.className = `btn ${danger ? "btn-danger" : "btn-success"}`;
-    btn.onclick = () => {
-      const val = needInput ? inp.value.trim() : "CONFIRMED";
-      if (needInput && !val) return showToast("يرجى إدخال التعليل أولاً.", "err");
-      closeActionModal(val);
-    };
-    document.getElementById("actionModal").classList.remove("hidden");
+      // توليد أعضاء لكل جمعية: اسم الجمعية - رقم العضو
+      const members = [];
+      for (let m = 1; m <= 8; m++) {
+        members.push({
+          name: `${clubName} - عضو ${m}`,
+          nin: `100${w.code}198${c}0000000${m}`,
+          email: `m${m}.${clubName}@associatech.dz`,
+          position: m <= 3 ? "مكتب تنفيذي" : "عضو جمعية عامة",
+          paid: m <= 6 // 6 مسددين و 2 غير مسددين
+        });
+      }
+
+      const gaType = gaTypes[(wIdx + c) % 3];
+      const gaStatus = gaStatuses[(wIdx + c) % 4];
+      const dosId = `DOS-${clubName}`;
+      dossiers.push({
+        id: dosId, wilaya: w.code, assocId: clubId, assocName: clubName, type: gaType, status: gaStatus,
+        submittedAt: `2026-12-${String(5 + ((wIdx + c) % 20)).padStart(2, "0")}`, time: "09:30",
+        place: `دار الشباب - ${w.name}`, agenda: ["المصادقة على التقرير الأدبي", "المصادقة على التقرير المالي", "تحديد مبلغ الاشتراك"],
+        members
+      });
+
+      if (gaStatus === "HELD") {
+        results.push({
+          id: `PV-${clubName}`, wilaya: w.code, assocId: clubId, assocName: clubName, type: gaType,
+          accredited: true, accreditedAt: "2026-12-01", inspectionVisa: `INS-${w.code}-2026-${c}`, subscriptionFee: "1500"
+        });
+      }
+    }
   });
-}
-function closeActionModal(val) {
-  document.getElementById("actionModal").classList.add("hidden");
-  if (modalResolver) { const r = modalResolver; modalResolver = null; r(val); }
-}
 
-async function encryptText(plain) {
-  if (!window.crypto || !crypto.subtle) return "B64:" + btoa(unescape(encodeURIComponent(plain)));
-  const enc = new TextEncoder(), iv = crypto.getRandomValues(new Uint8Array(12));
-  const keyMat = await crypto.subtle.importKey("raw", enc.encode(AES_SECRET_PASSPHRASE), "PBKDF2", false, ["deriveKey"]);
-  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("DZ-MJS-SALT"), iterations: 100000, hash: "SHA-256" }, keyMat, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(plain));
-  const combined = new Uint8Array(iv.length + cipher.byteLength);
-  combined.set(iv, 0); combined.set(new Uint8Array(cipher), iv.length);
-  return "AES:" + btoa(String.fromCharCode(...combined));
-}
-function genSecureCode(prefix = "DZ") {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let r = "";
-  for (let i = 0; i < 8; i++) r += chars[Math.floor(Math.random() * chars.length)];
-  return `${prefix}-${r}`;
-}
-function fileToBase64(file) { return new Promise(res => { if (!file) return res(""); const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(file); }); }
+  // مثال لتداخل صلاحيات (نفس NIN مترشح في جمعيتين) لتنبيه الوزير
+  candidates.push(
+    { id: "CND-1", wilaya: "04", dossierId: "DOS-club-04-01", assocId: "club-04-01", assocName: "club-04-01", name: "club-04-01 - عضو 1", nin: "10004198100000001", position: "رئيس الجمعية", status: "APPROVED" },
+    { id: "CND-2", wilaya: "16", dossierId: "DOS-club-16-01", assocId: "club-16-01", assocName: "club-16-01", name: "club-04-01 - عضو 1", nin: "10004198100000001", position: "رئيس الجمعية", status: "PENDING" }
+  );
+  appeals.push(
+    { id: "APP-04-1", wilaya: "04", dossierId: "DOS-club-04-02", assocId: "club-04-02", assocName: "club-04-02", appellant: "club-04-02 - عضو 4", nin: "10004198200000004", email: "m4.club-04-02@associatech.dz", subject: "طعن في رفض الترشح لمكتب الجمعية", attachmentName: "طعن_معلل.pdf", status: "PENDING", decisionNote: "" },
+    { id: "APP-25-1", wilaya: "25", dossierId: "DOS-club-25-01", assocId: "club-25-01", assocName: "club-25-01", appellant: "club-25-01 - عضو 2", nin: "10025198100000002", email: "m2.club-25-01@associatech.dz", subject: "اعتراض على قائمة المنخرطين", attachmentName: "اعتراض.pdf", status: "PENDING", decisionNote: "" }
+  );
 
-function getDefaultState() {
   return {
     accounts: [
-      { username: "admin", code: "ADMIN-2026", role: "ADMIN-ALL", wilaya: "04", name: "الاختبار الشامل (Admin)" },
-      { username: "MJS-MINISTER", code: "MIN-2026-9999", role: "MJS-MINISTER", wilaya: "00", name: "وزير الرياضة" },
-      { username: "MJS-ADMIN", code: "MJS-2026-1111", role: "MJS-ADMIN", wilaya: "00", name: "الإدارة المركزية لوزارة الرياضة" },
-      { username: "DJS-04-DIRECTOR", code: "DIR-04-7777", role: "DJS-DIRECTOR", wilaya: "04", name: "مدير الرياضة - أم البواقي" },
-      { username: "DJS-04-BUREAU", code: "DJS-04-8821", role: "DJS-BUREAU", wilaya: "04", name: "مكتب الجمعيات - أم البواقي" }
+      { code: "ADMIN-2026", role: "ADMIN-ALL", wilaya: "04", name: "الاختبار الشامل (Admin)" },
+      { code: "MIN-2026-9999", role: "MJS-MINISTER", wilaya: "00", name: "وزير الرياضة" },
+      { code: "MJS-2026-1111", role: "MJS-ADMIN", wilaya: "00", name: "الإدارة المركزية لوزارة الرياضة" },
+      { code: "DIR-04-7777", role: "DJS-DIRECTOR", wilaya: "04", name: "مدير الشباب والرياضة - أم البواقي" },
+      { code: "DJS-04-8821", role: "DJS-BUREAU", wilaya: "04", name: "مكتب الجمعيات - أم البواقي" }
     ],
-    directorates: [{ id: "DIR-04", wilaya: "04", name: "أم البواقي", bureauUser: "DJS-04-BUREAU", directorUser: "DJS-04-DIRECTOR", email: "billallouaar81@gmail.com" }],
-    associations: [{ id: "ASSOC-001", wilaya: "04", name: "الجمعية الرياضية 001", accreditation: "04/2026/001", username: "ASSOC-001", email: "djaghalifateh@gmail.com", status: "نشطة" }],
-    representatives: [{ id: "REP-1", wilaya: "04", fullName: "ممثل المديرية 1", nin: "100041985001234567", email: "champdetirainmlila@gmail.com", status: "APPROVED", accessCode: "REP-2026" }],
-    dossiers: [], candidates: [], appeals: [], fieldReports: [], results: [], notifications: [], platformInbox: [], auditLogs: []
+    directorates: TEN_WILAYAS.map(w => ({ id: `DIR-${w.code}`, wilaya: w.code, name: w.name })),
+    associations, dossiers, candidates, appeals, results,
+    representatives: [{ id: "REP-04-1", wilaya: "04", fullName: "ممثل المديرية 04", nin: "100041985001234567", email: "champdetirainmlila@gmail.com", status: "APPROVED" }],
+    notifications: [], auditLogs: []
   };
 }
-let state = getDefaultState();
 
-async function resetToFreshDemoState() { localStorage.removeItem(LOCAL_KEY); state = getDefaultState(); await saveCloudState(); renderAll(); showToast("تمت إعادة الضبط.", "ok"); }
-async function saveCloudState() {
+let state = generateFresh32ClubsState();
+let currentUser = null, modalResolver = null, ignoreNextSnapshot = false;
+
+// فصل ملفات الجمعيات: حفظ ملف كل جمعية في وثيقة مستقلة في Firestore
+async function saveClubDocument(clubId) {
+  const club = state.associations.find(a => a.id === clubId);
+  const clubDossiers = state.dossiers.filter(d => d.assocId === clubId);
+  if (!club) return;
+  try {
+    await setDoc(doc(db, "associatech_dz_clubs", clubId), {
+      club, dossiers: clubDossiers, updatedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch {}
+}
+
+async function saveCloudState(updatedClubId = null) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
   try {
     ignoreNextSnapshot = true;
     await setDoc(PORTAL_STATE_REF, { payload: JSON.stringify(state), updatedAt: new Date().toISOString() }, { merge: true });
-    setTimeout(() => { ignoreNextSnapshot = false; }, 700);
+    if (updatedClubId) await saveClubDocument(updatedClubId);
+    setTimeout(() => { ignoreNextSnapshot = false; }, 600);
     document.getElementById("cloudStatus").textContent = "🟢 Firebase (فوري)";
   } catch { ignoreNextSnapshot = false; document.getElementById("cloudStatus").textContent = "🟠 محلي"; }
 }
+
 function startRealtimeFirestore() {
   const local = localStorage.getItem(LOCAL_KEY);
-  if (local) { try { state = { ...getDefaultState(), ...JSON.parse(local) }; } catch {} }
+  if (local) { try { state = JSON.parse(local); } catch {} }
   onSnapshot(PORTAL_STATE_REF, (snap) => {
     if (ignoreNextSnapshot) return;
     if (snap.exists() && snap.data().payload) {
-      try { const p = JSON.parse(snap.data().payload); if (p.accounts) { state = { ...getDefaultState(), ...p }; localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } } catch {}
+      try { const p = JSON.parse(snap.data().payload); if (p.accounts) { state = p; localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } } catch {}
     } else saveCloudState();
     document.getElementById("cloudStatus").textContent = "🟢 Firebase (فوري)";
     if (currentUser) renderAll();
   });
 }
 
+function showToast(msg, type = "info") {
+  const el = document.createElement("div"); el.className = `toast toast-${type === "ok" ? "ok" : type === "err" ? "err" : "info"}`;
+  el.textContent = msg; document.getElementById("toastContainer").appendChild(el); setTimeout(() => el.remove(), 4200);
+}
+function openActionModal({ title, desc, label = "التعليل (إجباري)", danger = false }) {
+  return new Promise(res => {
+    modalResolver = res;
+    document.getElementById("actionModalTitle").textContent = title;
+    document.getElementById("actionModalDesc").textContent = desc || "";
+    document.getElementById("actionModalLabel").textContent = label;
+    const inp = document.getElementById("actionModalInput"); inp.value = "";
+    const btn = document.getElementById("actionModalConfirmBtn");
+    btn.className = `btn ${danger ? "btn-danger" : "btn-success"}`;
+    btn.onclick = () => { if (!inp.value.trim()) return showToast("التعليل إجباري.", "err"); closeActionModal(inp.value.trim()); };
+    document.getElementById("actionModal").classList.remove("hidden");
+  });
+}
+function closeActionModal(val) { document.getElementById("actionModal").classList.add("hidden"); if (modalResolver) { const r = modalResolver; modalResolver = null; r(val); } }
+function toggleSearchDropdown() { document.getElementById("searchDropdownPanel").classList.toggle("hidden"); }
+function openGateModal(id, title, color) {
+  document.querySelectorAll(".gate-section").forEach(s => s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.getElementById("gateModalTitle").textContent = title;
+  document.getElementById("gateModalHeader").className = `gate-modal-header ${color}`;
+  document.getElementById("gateModalBackdrop").classList.remove("hidden");
+  renderAll();
+}
+function closeGateModal() { document.getElementById("gateModalBackdrop").classList.add("hidden"); }
+function openInboxModal() {
+  document.getElementById("genericModalTitle").textContent = "🔔 الإشعارات الواردة";
+  document.getElementById("genericModalBody").innerHTML = `<div class="alert alert-info">المنصة متزامنة لحظياً مع التطبيقات.</div>`;
+  document.getElementById("genericModal").classList.remove("hidden");
+}
 async function sendEmailBridge(payload) { try { await fetch(EMAIL_BRIDGE_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload) }); } catch {} }
-function logAudit(action, details, wilaya) { state.auditLogs.unshift({ id: "AUD-" + Date.now(), timestamp: new Date().toLocaleString("fr-DZ"), wilaya: wilaya || currentUser?.wilaya || "04", actor: currentUser?.username || "SYS", action, details }); }
-function pushClubNotification(assocId, assocName, title, body, clearFlag = false) { state.notifications.unshift({ id: "NOT-" + Date.now(), assocId, assocName, title, body, clearCandidaciesAndAppeals: clearFlag, sentAt: new Date().toLocaleString("fr-DZ") }); }
+function logAudit(action, details, wilaya) {
+  state.auditLogs.unshift({ id: "AUD-" + Date.now(), timestamp: new Date().toLocaleString("fr-DZ"), wilaya: wilaya || currentUser?.wilaya || "04", actor: currentUser?.name || "النظام", action, details });
+}
 
-function quickFill(u, c) { document.getElementById("loginUser").value = u; document.getElementById("loginCode").value = c; }
+// الدخول بكود الدخول فقط (بدون اسم مستخدم)
+function quickFill(c) { document.getElementById("loginCode").value = c; }
 function handleLogin() {
-  const u = document.getElementById("loginUser").value.trim(), c = document.getElementById("loginCode").value.trim();
-  const acc = state.accounts.find(a => a.username.toLowerCase() === u.toLowerCase() && a.code === c);
-  if (!acc) { const m = document.getElementById("loginMsg"); m.textContent = "❌ بيانات الدخول غير صحيحة."; m.classList.remove("hidden"); return; }
-  sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(acc));
+  const c = document.getElementById("loginCode").value.trim();
+  const acc = state.accounts.find(a => a.code === c);
+  if (!acc) { const m = document.getElementById("loginMsg"); m.textContent = "❌ رمز الدخول غير صحيح."; m.classList.remove("hidden"); return; }
+  document.getElementById("loginMsg").classList.add("hidden");
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(acc));
   openUserSessionUI(acc);
 }
 function openUserSessionUI(acc) {
@@ -694,275 +649,261 @@ function openUserSessionUI(acc) {
   document.getElementById("userBadge").textContent = `👤 ${acc.name}`;
   renderAll();
 }
-function logout() { currentUser = null; sessionStorage.removeItem(SESSION_USER_KEY); closeGateModal(); document.getElementById("appSection").classList.add("hidden"); document.getElementById("loginSection").classList.remove("hidden"); }
+function logout() { currentUser = null; sessionStorage.removeItem(SESSION_KEY); closeGateModal(); document.getElementById("appSection").classList.add("hidden"); document.getElementById("loginSection").classList.remove("hidden"); }
+async function resetToFreshDemoState() { localStorage.removeItem(LOCAL_KEY); state = generateFresh32ClubsState(); await saveCloudState(); renderAll(); showToast("تم توليد 32 جمعية عبر 10 ولايات بنجاح ✅", "ok"); }
 
-function openInboxModal() {
-  document.getElementById("genericModalTitle").textContent = "🔔 الإشعارات الواردة";
-  const list = state.platformInbox || [];
-  document.getElementById("genericModalBody").innerHTML = list.length ? list.map(i => `<div class="alert alert-info"><b>${i.time}</b> — ${i.text}</div>`).join("") : `<div class="alert alert-info">لا توجد إشعارات جديدة.</div>`;
-  document.getElementById("genericModal").classList.remove("hidden");
-}
-function exportFullBackup() {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state }, null, 2)], { type: "application/json" }));
-  a.download = `AssociaTech_Backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-}
-
-// دوال مكتب الجمعيات
+// 1. الجمعيات
 async function createAssociation() {
-  const name = document.getElementById("newAssocName").value.trim(), acc = document.getElementById("newAssocAcc").value.trim();
-  const wilaya = extractWilayaCode(document.getElementById("newAssocWilaya").value) || "04";
-  const user = document.getElementById("newAssocUser").value.trim(), email = document.getElementById("newAssocEmail").value.trim();
-  if (!name || !user || !email) return showToast("يرجى ملء الحقول الإجبارية.", "err");
-  const rawCode = genSecureCode("CLB");
-  state.associations.push({ id: "ASSOC-" + Date.now(), wilaya, name, accreditation: acc, username: user, email, status: document.getElementById("newAssocStatus").value, codeEncrypted: await encryptText(rawCode) });
-  logAudit("CREATE_ASSOC", `إنشاء ${name}`, wilaya);
-  await saveCloudState();
-  await sendEmailBridge({ type: "ACCESS_CODE", to: email, subject: `AssociaTech-DZ | بيانات الدخول (${name})`, body: `المستخدم: ${user}\nالرمز: ${rawCode}` });
-  const box = document.getElementById("ephemeralCodeBox"); box.classList.remove("hidden"); box.innerHTML = `🔑 الرمز السري لـ ${name}: <b style="color:#b91c1c;">${rawCode}</b>`;
-  showToast("تم إنشاء الجمعية.", "ok"); renderAll();
+  const name = document.getElementById("newAssocName").value.trim(), w = extractWilayaCode(document.getElementById("newAssocWilaya").value) || "04", email = document.getElementById("newAssocEmail").value.trim();
+  if (!name) return showToast("أدخل اسم الجمعية.", "err");
+  const code = genCode(`CLB${w}`);
+  state.associations.unshift({ id: name, wilaya: w, name, accessCode: code, email: email || `${name}@associatech.dz`, status: "نشطة" });
+  logAudit("CREATE_ASSOC", `إنشاء ${name} (الولاية ${w})`, w);
+  await saveCloudState(name); renderAll(); showToast(`تم إنشاء ${name} بكود: ${code}`, "ok");
 }
 async function deleteAssociation(id) {
   const a = state.associations.find(x => x.id === id); if (!a) return;
-  const reason = await openActionModal({ title: `حذف: ${a.name}`, label: "سبب الحذف (إجباري)", danger: true });
+  const reason = await openActionModal({ title: `حذف الجمعية: ${a.name}`, label: "سبب الحذف (إجباري)", danger: true });
   if (!reason) return;
   state.associations = state.associations.filter(x => x.id !== id);
   logAudit("DELETE_ASSOC", `حذف (${a.name}) — السبب: ${reason}`, a.wilaya);
-  await saveCloudState(); showToast("تم الحذف وتوثيق السبب.", "ok"); renderAll();
+  await saveCloudState(); renderAll();
 }
+
+// 2. تسيير الجمعيات العامة + تحديث حالة الاشتراك بتعليل + إرسال الاستدعاءات والتأكيد
 function focusDossier(id) { document.getElementById("dossierSelect").value = id; renderSelectedDossier(); }
 function toggleDispatchBtn() { document.getElementById("dispatchCloudBtn").disabled = !document.getElementById("gaLicenseVerifiedChk").checked; }
+
+async function toggleMemberPaidStatus(dossierId, memberIdx) {
+  const d = state.dossiers.find(x => x.id === dossierId); if (!d) return;
+  const m = d.members[memberIdx];
+  const nextStatus = !m.paid;
+  const reason = await openActionModal({
+    title: `تحديث حالة الاشتراك: ${m.name}`,
+    desc: `التغيير إلى: ${nextStatus ? "مسدد ✅" : "غير مسدد ❌"}`,
+    label: "التعليل / رقم وصل التسديد (إجباري)"
+  });
+  if (!reason) return;
+  m.paid = nextStatus;
+  logAudit("UPDATE_SUBSCRIPTION", `تغيير اشتراك (${m.name}) إلى (${nextStatus ? "مسدد" : "غير مسدد"}) — التعليل: ${reason}`, d.wilaya);
+  await saveCloudState(d.assocId);
+  renderSelectedDossier();
+  showToast("تم تحيين وضعية الاشتراك وتوثيق التعليل ✅", "ok");
+}
+
 async function addMandatoryAgendaPoint() {
-  const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value);
-  const txt = document.getElementById("bureauAgendaInput").value.trim();
+  const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value), txt = document.getElementById("bureauAgendaInput").value.trim();
   if (!d || !txt) return;
-  if (!Array.isArray(d.agenda)) d.agenda = [];
   d.agenda.push(`${txt} (مضافة من مكتب الجمعيات)`);
   document.getElementById("bureauAgendaInput").value = "";
-  await saveCloudState(); renderSelectedDossier(); showToast("تمت الإضافة لجدول الأعمال.", "ok");
+  await saveCloudState(d.assocId); renderSelectedDossier();
 }
-async function openElectiveFromEndOfTerm() {
-  const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value), dt = document.getElementById("electiveTargetDate").value;
-  if (!d || !dt) return showToast("حدد تاريخ الجمعية الانتخابية.", "err");
-  state.dossiers.push({ id: "DOS-AGE-" + Date.now(), wilaya: d.wilaya, assocId: d.assocId, assocName: d.assocName, type: "AGE", status: "APPROVED", submittedAt: dt, time: "09:30", place: d.place || "مقر الجمعية", agenda: ["انتخاب رئيس الجمعية", "انتخاب أعضاء المكتب التنفيذي"], members: d.members || [] });
-  await saveCloudState(); renderAll(); showToast("تم فتح الجمعية الانتخابية.", "ok");
+
+async function sendInitialInvitations() {
+  const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value); if (!d) return;
+  const paidCount = d.members.filter(m => m.paid).length, unpaidCount = d.members.length - paidCount;
+  state.notifications.unshift({ id: "NOT-" + Date.now(), title: `استدعاء أولي: ${gaTypeArabic(d.type)} (${d.assocName})`, body: `تم إرسال الاستدعاء لـ ${paidCount} مسددين للحضور، و${unpaidCount} غير مسددين لتسوية اشتراكهم قبل الموعد (بانتظار التأكيد النهائي بعد الترخيص).`, sentAt: new Date().toLocaleString("fr-DZ") });
+  logAudit("INITIAL_INVITATIONS", `إرسال الاستدعاءات الأولية لجميع أعضاء (${d.assocName})`, d.wilaya);
+  await saveCloudState(d.assocId);
+  showToast(`تم إرسال الاستدعاءات لجميع الأعضاء (${paidCount} مسدد + ${unpaidCount} للتسوية) ✅`, "ok");
+  renderAll();
 }
+
 async function approveGaAndDispatchToRep() {
   const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value), rep = state.representatives.find(x => x.id === document.getElementById("approvedRepSelect").value);
   if (!d || !rep) return showToast("اختر ممثل المديرية أولاً.", "err");
   d.status = "APPROVED"; d.submittedAt = document.getElementById("sessionDateOnly").value; d.time = document.getElementById("sessionTimeOnly").value; d.place = document.getElementById("sessionPlace").value;
-  d.assignedRepId = rep.id; d.assignedRepName = rep.fullName || rep.name;
-  pushClubNotification(d.assocId, d.assocName, `قبول ${gaTypeArabic(d.type)}`, `تمت الموافقة وتعيين الممثل ${d.assignedRepName} ليوم ${d.submittedAt}.`);
-  await saveCloudState();
-  if (rep.email) await sendEmailBridge({ type: "REP_MANDATE", to: rep.email, subject: `أمر مهمة: ${gaTypeArabic(d.type)} لـ ${d.assocName}`, body: `التاريخ: ${d.submittedAt} (${d.time})\nالمكان: ${d.place}` });
-  showToast("تمت الموافقة وإرسال الأمر بالانعقاد ✅", "ok"); renderAll();
+  state.notifications.unshift({ id: "NOT-" + Date.now(), title: `تأكيد انعقاد ${gaTypeArabic(d.type)} (${d.assocName})`, body: `تم تعيين الممثل (${rep.fullName}) وإرسال الأمر بالانعقاد + إرسال التأكيد النهائي لجميع أعضاء الجمعية العامة.`, sentAt: new Date().toLocaleString("fr-DZ") });
+  logAudit("GA_CONFIRMED_AND_DISPATCHED", `إرسال الأمر للممثل (${rep.fullName}) وتأكيد الانعقاد لأعضاء (${d.assocName})`, d.wilaya);
+  await saveCloudState(d.assocId);
+  showToast("تم إرسال الأمر لممثل المديرية + إرسال التأكيد النهائي للأعضاء ✅", "ok");
+  renderAll();
 }
-async function setRepStatus(id, status) {
-  const r = state.representatives.find(x => x.id === id); if (!r) return;
-  r.status = status; if (status === "APPROVED" && !r.accessCode) r.accessCode = genSecureCode("REP");
-  await saveCloudState(); renderAll();
-}
-async function sendElectronicInvitations() { showToast("تم إرسال الاستدعاءات للمسددين.", "ok"); }
 
-// الترشحات والطعون
-async function registerCandidate() {
-  const d = state.dossiers.find(x => x.id === document.getElementById("candDossierSelect").value), name = document.getElementById("candName").value.trim(), fileInp = document.getElementById("candFile");
-  if (!d || !name || !fileInp.files[0]) return showToast("الاسم وملف الترشح إجباريان.", "err");
-  const dataUrl = await fileToBase64(fileInp.files[0]);
-  state.candidates.unshift({ id: "CND-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName, name, nin: document.getElementById("candNin").value.trim(), email: document.getElementById("candEmail").value.trim(), position: document.getElementById("candPosition").value, attachmentName: fileInp.files[0].name, attachmentData: dataUrl, status: "PENDING", decisionNote: "" });
-  await saveCloudState(); fileInp.value = ""; renderAll(); showToast("تم تسجيل الترشح.", "ok");
-}
-async function decideCandidate(id, status) {
-  const c = state.candidates.find(x => x.id === id); if (!c) return;
-  let note = "مستوفٍ للشروط";
-  if (status === "REJECTED") { note = await openActionModal({ title: `رفض ترشح: ${c.name}`, label: "التعليل (إجباري)", danger: true }); if (!note) return; }
-  c.status = status; c.decisionNote = note;
-  pushClubNotification(c.assocId, c.assocName, `قرار ترشح: ${c.name}`, `${status} — ${note}`);
-  await saveCloudState(); renderAll();
-}
-async function registerAppealForDirector() {
-  const d = state.dossiers.find(x => x.id === document.getElementById("appealDossierSelect").value), name = document.getElementById("appealName").value.trim(), subject = document.getElementById("appealSubject").value.trim(), fileInp = document.getElementById("appealFile");
-  if (!d || !name || !subject) return showToast("الاسم والتعليل إجباريان.", "err");
-  const dataUrl = await fileToBase64(fileInp.files[0]);
-  state.appeals.unshift({ id: "APP-" + Date.now(), wilaya: d.wilaya, dossierId: d.id, assocId: d.assocId, assocName: d.assocName, appellant: name, nin: document.getElementById("appealNin").value.trim(), email: document.getElementById("appealEmail").value.trim(), subject, attachmentName: fileInp.files[0]?.name || "تعليل كتابي", attachmentData: dataUrl, status: "PENDING", decisionNote: "" });
-  await saveCloudState(); fileInp.value = ""; renderAll(); showToast("تمت إحالة الطعن لمدير الرياضة.", "ok");
-}
+// 3. الطعون (مدير الشباب والرياضة): فور الرد يُسجل في السجل الرقمي ويُحذف من خانة دراسة الطعون
 async function decideAppeal(id, status) {
   const a = state.appeals.find(x => x.id === id); if (!a) return;
-  const note = await openActionModal({ title: `قرار مدير الرياضة في طعن: ${a.appellant}`, label: "التعليل الرسمي (إجباري)", danger: status !== "ACCEPTED" });
+  const note = await openActionModal({ title: `رد مدير الرياضة على طعن: ${a.appellant}`, label: "التعليل الرسمي للقرار (إجباري)", danger: status !== "ACCEPTED" });
   if (!note) return;
   a.status = status; a.decisionNote = note;
-  if (status === "ACCEPTED") { const c = state.candidates.find(x => x.nin === a.nin); if (c) { c.status = "APPROVED"; c.decisionNote = "مقبول بعد الطعن: " + note; } }
-  pushClubNotification(a.assocId, a.assocName, `قرار الطعن: ${a.appellant}`, `${status} — ${note}`);
-  logAudit("APPEAL_DECISION", `قرار مدير الرياضة في طعن (${a.appellant}): ${status}`, a.wilaya);
-  await saveCloudState(); renderAll();
+  if (status === "ACCEPTED") {
+    const c = state.candidates.find(x => x.nin === a.nin);
+    if (c) c.status = "APPROVED";
+  }
+  logAudit("APPEAL_RESOLVED", `بت المدير في طعن (${a.appellant} - ${a.assocName}): ${status === "ACCEPTED" ? "قبول الطعن واعتماد الترشح" : "رفض الطعن"} — ${note}`, a.wilaya);
+  await saveCloudState(a.assocId);
+  if (a.email) await sendEmailBridge({ type: "APPEAL_DECISION", to: a.email, subject: `قرار البت في الطعن (${a.assocName})`, body: `القرار: ${status}\nالتعليل: ${note}` });
+  showToast("تم تسجيل القرار في السجل الرقمي وإزالته من خانة الدراسة وإشعار المعني ✅", "ok");
+  renderAll();
 }
-function viewAttachmentModal(title, fileName, dataUrl, textBody, searchQuery) {
-  document.getElementById("genericModalTitle").textContent = `📎 ${title}`;
-  const gmailUrl = `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(searchQuery || title)}`;
-  let html = `<div class="alert alert-info"><b>التفاصيل / التعليل:</b><br>${textBody || "—"}</div>`;
-  html += `<div style="margin-bottom:12px;"><a href="${gmailUrl}" target="_blank" class="btn btn-primary btn-sm">📧 فتح الملف في بريد المديرية (Gmail)</a></div>`;
-  if (dataUrl && dataUrl.startsWith("data:image")) html += `<img src="${dataUrl}" style="max-width:100%; border-radius:10px;" />`;
-  else if (dataUrl && dataUrl.startsWith("data:application/pdf")) html += `<iframe src="${dataUrl}" style="width:100%; height:400px; border:1px solid #ccc; border-radius:10px;"></iframe>`;
-  else html += `<p style="color:var(--muted);">الملف المرفق: <b>${fileName}</b></p>`;
-  document.getElementById("genericModalBody").innerHTML = html;
+
+async function decideCandidate(id, status) {
+  const c = state.candidates.find(x => x.id === id); if (!c) return;
+  c.status = status; logAudit("CANDIDATE_DECISION", `قرار ترشح (${c.name}): ${status}`, c.wilaya);
+  await saveCloudState(c.assocId); renderAll();
+}
+
+function validateAccreditationLock() {
+  const ok = Array.from(document.querySelectorAll(".req-chk")).every(c => c.checked) && document.getElementById("inspectionVisaRef").value.trim().length >= 3;
+  document.getElementById("accreditBtn").disabled = !ok;
+}
+async function accreditAndArchivePV() {
+  const r = state.results.find(x => x.id === document.getElementById("resultSelect").value); if (!r) return;
+  r.accredited = true; r.inspectionVisa = document.getElementById("inspectionVisaRef").value.trim(); r.accreditedAt = new Date().toLocaleDateString("fr-DZ");
+  logAudit("ACCREDIT_PV", `اعتماد محضر (${r.assocName}) بتأشيرة ${r.inspectionVisa}`, r.wilaya);
+  await saveCloudState(r.assocId); showToast("تم اعتماد المحضر وأرشفته ✅", "ok"); renderAll();
+}
+
+// عرض إحصائيات مديرية معينة عند الضغط عليها (في بوابة الوزير)
+function showDirectorateStatsModal(wCode, wName) {
+  const wClubs = state.associations.filter(a => a.wilaya === wCode);
+  const wDossiers = state.dossiers.filter(d => d.wilaya === wCode);
+  const held = wDossiers.filter(d => d.status === "HELD").length;
+  const scheduled = wDossiers.filter(d => d.status === "APPROVED" || d.status === "PENDING").length;
+  const wAppeals = state.appeals.filter(a => a.wilaya === wCode);
+  const resolvedAppeals = wAppeals.filter(a => a.status !== "PENDING").length;
+
+  document.getElementById("genericModalTitle").textContent = `📊 إحصائيات مديرية الرياضة لولاية ${wCode} - ${wName}`;
+  document.getElementById("genericModalBody").innerHTML = `
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="kpi-box"><div class="kpi-title">عدد الجمعيات المسجلة</div><div class="kpi-value">${wClubs.length}</div></div>
+      <div class="kpi-box"><div class="kpi-title">الجمعيات العامة المنظمة (المنعقدة)</div><div class="kpi-value">${held}</div></div>
+      <div class="kpi-box"><div class="kpi-title">الجمعيات العامة المبرمجة</div><div class="kpi-value">${scheduled}</div></div>
+      <div class="kpi-box"><div class="kpi-title">الطعون (المعالجة / الإجمالي)</div><div class="kpi-value">${resolvedAppeals} / ${wAppeals.length}</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>الجمعية</th><th>النوع</th><th>الحالة</th></tr></thead>
+    <tbody>${wDossiers.map(d => `<tr><td><b>${d.assocName}</b></td><td>${gaTypeArabic(d.type)}</td><td><span class="badge badge-info">${d.status}</span></td></tr>`).join("")}</tbody></table></div>
+  `;
   document.getElementById("genericModal").classList.remove("hidden");
 }
 
-// المحاضر والأرشيف والمديريات
-function getAllResults() {
-  const fr = (state.fieldReports || []).map(x => ({ id: x.id, dossierId: x.dossierId, assocId: x.assocId, assocName: x.assocName, wilaya: x.wilaya, type: x.reportData?.assemblyType || "AGO", assemblyTitle: x.assemblyTitle, date: x.submittedAt, subscriptionFee: x.subscriptionFee || "—", auditRecord: x.auditRecord || "", accredited: false }));
-  return [...fr, ...(state.results || [])];
-}
-function validateAccreditationLock() {
-  const allChecked = Array.from(document.querySelectorAll(".req-chk")).every(c => c.checked);
-  document.getElementById("accreditBtn").disabled = !(allChecked && document.getElementById("inspectionVisaRef").value.trim().length >= 3);
-}
-async function accreditAndArchivePV() {
-  const r = getAllResults().find(x => x.id === document.getElementById("resultSelect").value); if (!r) return;
-  const visa = document.getElementById("inspectionVisaRef").value.trim();
-  state.results.unshift({ ...r, id: "PV-" + Date.now(), accredited: true, accreditedAt: new Date().toLocaleString("fr-DZ"), inspectionVisa: visa });
-  state.candidates = state.candidates.filter(c => c.assocId !== r.assocId);
-  state.appeals = state.appeals.filter(a => a.assocId !== r.assocId);
-  state.dossiers = state.dossiers.filter(d => d.id !== r.dossierId);
-  state.fieldReports = (state.fieldReports || []).filter(f => f.id !== r.id);
-  pushClubNotification(r.assocId, r.assocName, "اعتماد المحضر", `تم اعتماد المحضر بتأشيرة ${visa} ومسح الترشحات والطعون.`, true);
-  logAudit("ACCREDIT_PV", `اعتماد وأرشفة محضر (${r.assocName}) بتأشيرة ${visa}`, r.wilaya);
-  await saveCloudState(); showToast("تم الاعتماد والأرشفة ومسح المعطيات المؤقتة ✅", "ok"); renderAll();
-}
-async function sendBroadcastNotification() {
-  const title = document.getElementById("notifyTitle").value.trim(), body = document.getElementById("notifyBody").value.trim();
-  if (!title || !body) return;
-  pushClubNotification("ALL", "الكل", title, body); await saveCloudState(); renderAll(); showToast("تم إرسال الإشعار.", "ok");
-}
-async function createDirectorate() {
-  const fullW = document.getElementById("newDjsWilayaFull").value.trim(), w = extractWilayaCode(fullW), name = fullW.replace(/^\d{2}\s*/, "").trim(), email = document.getElementById("newDjsEmail").value.trim();
-  if (!w || !email) return showToast("اختر الولاية وأدخل البريد.", "err");
-  const bUser = `DJS-${w}-BUREAU`, dUser = `DJS-${w}-DIRECTOR`, bCode = genSecureCode(`DJS${w}`), dCode = genSecureCode(`DIR${w}`);
-  state.directorates.push({ id: `DIR-${w}`, wilaya: w, name, bureauUser: bUser, directorUser: dUser, email });
-  state.accounts.push({ username: bUser, code: bCode, role: "DJS-BUREAU", wilaya: w, name: `مكتب الجمعيات - ${name}` }, { username: dUser, code: dCode, role: "DJS-DIRECTOR", wilaya: w, name: `مدير الرياضة - ${name}` });
-  logAudit("CREATE_DJS", `إنشاء مديرية ${name}`, w); await saveCloudState();
-  await sendEmailBridge({ type: "ACCESS_CODE", to: email, subject: `وزارة الرياضة | مديرية ${name}`, body: `المكتب: ${bUser} / ${bCode}\nالمدير: ${dUser} / ${dCode}` });
-  showToast(`تم إنشاء مديرية ${name} ✅`, "ok"); renderAll();
-}
-
-// ==================== بناء البوابات حسب الدور بدقة (فصل تام للأدوار) ====================
 function getGatesForRole(role) {
-  const bureauGates = [
-    { id: "gate-assoc", title: "الجمعيات المسجلة", desc: "إدارة حسابات الجمعيات الرياضية وتوليد الرموز", icon: "🏛️", color: "gate-green", count: state.associations.length },
-    { id: "gate-ga", title: "تسيير الجمعيات العامة", desc: "استقبال الطلبات، الترخيص، جدول الأعمال، وتعيين الممثل", icon: "📋", color: "gate-blue", count: state.dossiers.length },
-    { id: "gate-appeals", title: "الترشحات والطعون", desc: "دراسة الترشحات وإحالة الطعون لمدير الرياضة", icon: "⚖️", color: "gate-amber", count: state.candidates.length + state.appeals.length },
-    { id: "gate-pv", title: "محاضر الجمعيات العامة", desc: "تدقيق نتائج الممثل وتأشيرة المفتشية والأرشفة", icon: "📜", color: "gate-purple", count: getAllResults().length },
-    { id: "gate-notify", title: "مركز الإشعارات", desc: "إرسال الإشعارات الرسمية للجمعيات", icon: "🔔", color: "gate-crimson", count: state.notifications.length }
+  const bureau = [
+    { id: "gate-assoc", title: "الجمعيات المسجلة", desc: "إدارة الجمعيات (32 جمعية) وأكواد الدخول", icon: "🏛️", color: "gate-green", count: state.associations.length },
+    { id: "gate-ga", title: "تسيير الجمعيات العامة", desc: "استقبال الطلبات، الاستدعاءات، الاشتراكات، وتعيين الممثل", icon: "📋", color: "gate-blue", count: state.dossiers.length },
+    { id: "gate-appeals", title: "الترشحات والطعون", desc: "دراسة ملفات الترشح وإحالة الطعون", icon: "⚖️", color: "gate-amber", count: state.candidates.length },
+    { id: "gate-pv", title: "محاضر الجمعيات العامة", desc: "تدقيق النتائج وتأشيرة المفتشية والأرشفة", icon: "📜", color: "gate-purple", count: state.results.length },
+    { id: "gate-notify", title: "مركز الإشعارات", desc: "متابعة الإشعارات والاستدعاءات المرسلة", icon: "🔔", color: "gate-crimson", count: state.notifications.length }
   ];
-  const directorGates = [
-    { id: "gate-director", title: "لوحة مدير الرياضة والطعون", desc: "البت في الطعون، معاينة الملفات، والسجل الولائي للتدقيق", icon: "⚖️", color: "gate-amber", count: state.appeals.filter(a => a.status === "PENDING").length }
+  const director = [
+    { id: "gate-director", title: "لوحة مدير الشباب والرياضة", desc: "الإحصائيات، دراسة الطعون العالقة، والسجل الرقمي", icon: "⚖️", color: "gate-amber", count: state.appeals.filter(a => a.status === "PENDING").length }
   ];
-  const mjsAdminGates = [
-    { id: "gate-mjs-archive", title: "أرشيف المحاضر والإحصائيات الوطنية", desc: "متابعة المحاضر المعتمدة ونتائج الانتخابات عبر 69 ولاية", icon: "📊", color: "gate-teal", count: state.results.filter(r => r.accredited).length },
-    { id: "gate-mjs-djs", title: "إدارة المديريات الولائية (69 ولاية)", desc: "إنشاء حسابات المديريات الولائية وإرسال رموز الدخول", icon: "🏢", color: "gate-blue", count: state.directorates.length }
+  const minister = [
+    { id: "gate-minister-stats", title: "الأرشيف والإحصائيات الوطنية والمديريات", desc: "الجمعيات، المديريات، الرسوم البيانية، وتداخل الصلاحيات", icon: "📊", color: "gate-teal", count: state.associations.length }
   ];
-  const ministerGates = [
-    { id: "gate-minister", title: "رقابة وزير الرياضة والاختلالات", desc: "متابعة الطعون الوطنية وسجل العمليات الحساسة", icon: "🚨", color: "gate-crimson", count: state.auditLogs.length },
-    { id: "gate-mjs-archive", title: "أرشيف المحاضر الوطنية", desc: "الاطلاع على المحاضر المعتمدة ونتائج الانتخابات", icon: "📜", color: "gate-slate", count: state.results.filter(r => r.accredited).length }
-  ];
-
-  if (role === "DJS-BUREAU") return bureauGates;
-  if (role === "DJS-DIRECTOR") return directorGates;
-  if (role === "MJS-ADMIN") return mjsAdminGates;
-  if (role === "MJS-MINISTER") return ministerGates;
-  return [...bureauGates, ...directorGates, ...mjsAdminGates, ...ministerGates]; // ADMIN-ALL
+  if (role === "DJS-BUREAU") return bureau;
+  if (role === "DJS-DIRECTOR") return director;
+  if (role === "MJS-MINISTER" || role === "MJS-ADMIN") return minister;
+  return [...bureau, ...director, ...minister];
 }
 
 function renderAll() {
   if (!currentUser) return;
-  const fWilaya = extractWilayaCode(document.getElementById("fltWilaya")?.value || "");
+  const isAll = ["ADMIN-ALL", "MJS-ADMIN", "MJS-MINISTER"].includes(currentUser.role);
+  const wFilter = extractWilayaCode(document.getElementById("fltWilaya")?.value || "") || (isAll ? "" : currentUser.wilaya);
   const q = (document.getElementById("fltQuery")?.value || "").trim().toLowerCase();
-  const isAllScope = ["ADMIN-ALL", "MJS-ADMIN", "MJS-MINISTER"].includes(currentUser.role);
-  const wFilter = fWilaya || (isAllScope ? "" : currentUser.wilaya);
 
-  // عرض البوابات الخاصة بالدور فقط
-  const gates = getGatesForRole(currentUser.role);
   document.getElementById("roleWorkspaceTitle").textContent = `فضاء: ${currentUser.name}`;
-  document.getElementById("gatesGrid").innerHTML = gates.map(g => `
+  document.getElementById("gatesGrid").innerHTML = getGatesForRole(currentUser.role).map(g => `
     <div class="gate-tile ${g.color}" onclick="openGateModal('${g.id}','${g.title}','${g.color}')">
-      <span class="gate-badge">${g.count}</span>
-      <div class="gate-icon">${g.icon}</div>
+      <span class="gate-badge">${g.count}</span><div class="gate-icon">${g.icon}</div>
       <div><h3>${g.title}</h3><p>${g.desc}</p></div>
     </div>`).join("");
 
   const assocs = state.associations.filter(a => (!wFilter || a.wilaya === wFilter) && (!q || a.name.toLowerCase().includes(q)));
-  document.getElementById("assocTableBody").innerHTML = assocs.map(a => `<tr><td><b>${a.name}</b></td><td>${wilayaDisplay(a.wilaya)} — ${a.accreditation || "—"}</td><td><code>${a.username}</code></td><td>${a.email}</td><td><span class="badge badge-ok">${a.status}</span></td><td><button class="btn btn-danger btn-sm" onclick="deleteAssociation('${a.id}')">🗑️ حذف بسبب</button></td></tr>`).join("") || `<tr><td colspan="6">لا توجد جمعيات.</td></tr>`;
+  document.getElementById("assocTableBody").innerHTML = assocs.map(a => `<tr><td><b>${a.name}</b></td><td>${wilayaDisplay(a.wilaya)}</td><td><code>${a.accessCode}</code></td><td><span class="badge badge-ok">${a.status}</span></td><td><button class="btn btn-danger btn-sm" onclick="deleteAssociation('${a.id}')">حذف بسبب</button></td></tr>`).join("");
 
-  const dossiers = state.dossiers.filter(d => !wFilter || d.wilaya === wFilter);
-  document.getElementById("incomingGaRequestsBody").innerHTML = dossiers.map(d => `<tr><td><b>${d.assocName}</b></td><td>${gaTypeArabic(d.type)}</td><td>${d.submittedAt || "—"} (${d.time || "09:30"}) • ${d.place || "—"}</td><td><span class="badge ${d.status==="APPROVED"?"badge-ok":"badge-warn"}">${d.status==="APPROVED"?"مقبولة ✅":"بانتظار التأشير ⏳"}</span></td><td><button class="btn btn-primary btn-sm" onclick="focusDossier('${d.id}')">معالجة</button></td></tr>`).join("") || `<tr><td colspan="5">لا توجد طلبات.</td></tr>`;
+  const dossiers = state.dossiers.filter(d => (!wFilter || d.wilaya === wFilter) && (!q || d.assocName.toLowerCase().includes(q)));
+  document.getElementById("incomingGaRequestsBody").innerHTML = dossiers.slice(0, 12).map(d => `
+    <tr><td><b>${d.assocName}</b></td><td>${gaTypeArabic(d.type)}</td><td>${d.submittedAt} • ${d.place}</td>
+    <td><span class="badge badge-info">${d.status}</span></td>
+    <td style="display:flex;gap:4px;">
+      <a class="btn btn-outline btn-sm" href="https://mail.google.com/mail/u/0/#search/${encodeURIComponent(d.assocName)}" target="_blank">📎 الملف عبر البريد</a>
+      <button class="btn btn-primary btn-sm" onclick="focusDossier('${d.id}')">معالجة</button>
+    </td></tr>`).join("");
 
   const dSel = document.getElementById("dossierSelect"), prevD = dSel.value;
-  dSel.innerHTML = `<option value="">-- اختر ملف جمعية --</option>` + dossiers.map(d => `<option value="${d.id}">${d.assocName} — ${gaTypeArabic(d.type)}</option>`).join("");
-  if (prevD && dossiers.some(x => x.id === prevD)) dSel.value = prevD; else if (dossiers.length) dSel.value = dossiers[0].id;
+  dSel.innerHTML = dossiers.map(d => `<option value="${d.id}">${d.assocName} — ${gaTypeArabic(d.type)} (${d.status})</option>`).join("");
+  if (prevD && dossiers.some(x => x.id === prevD)) dSel.value = prevD;
   renderSelectedDossier();
 
-  const reps = state.representatives.filter(r => !wFilter || r.wilaya === wFilter);
-  document.getElementById("approvedRepSelect").innerHTML = `<option value="">-- اختر ممثلاً معتمداً --</option>` + reps.filter(r => r.status === "APPROVED").map(r => `<option value="${r.id}">${r.fullName || r.name}</option>`).join("");
-  document.getElementById("repsTableBody").innerHTML = reps.map(r => `<tr><td><b>${r.fullName || r.name}</b></td><td><code>${r.nin}</code></td><td>${wilayaDisplay(r.wilaya)}</td><td>${r.email}</td><td><span class="badge badge-info">${r.status}</span></td><td>${r.status==="PENDING"?`<button class="btn btn-success btn-sm" onclick="setRepStatus('${r.id}','APPROVED')">قبول</button>`:"معتمد ✅"}</td></tr>`).join("");
+  document.getElementById("approvedRepSelect").innerHTML = state.representatives.map(r => `<option value="${r.id}">${r.fullName}</option>`).join("");
+  document.getElementById("candidatesTableBody").innerHTML = state.candidates.map(c => `<tr><td>${c.assocName}</td><td><b>${c.name}</b> (${c.position})</td><td><a class="btn btn-outline btn-sm" href="https://mail.google.com/mail/u/0/#search/${encodeURIComponent(c.name)}" target="_blank">📧 البريد</a></td><td><span class="badge badge-warn">${c.status}</span></td><td>${c.status==="PENDING"?`<button class="btn btn-success btn-sm" onclick="decideCandidate('${c.id}','APPROVED')">قبول</button>`:"—"}</td></tr>`).join("");
 
-  document.getElementById("candDossierSelect").innerHTML = dossiers.filter(d => d.type === "AGE").map(d => `<option value="${d.id}">${d.assocName}</option>`).join("") || `<option value="">لا توجد جمعية انتخابية</option>`;
-  document.getElementById("appealDossierSelect").innerHTML = dossiers.map(d => `<option value="${d.id}">${d.assocName}</option>`).join("");
+  // بوابة مدير الرياضة: فقط الطعون العالقة (تُحذف فور الرد) + السجل الرقمي (بدون LOGIN)
+  const pendingDirAppeals = state.appeals.filter(a => a.status === "PENDING" && (!wFilter || a.wilaya === wFilter));
+  document.getElementById("dirKpis").innerHTML = `
+    <div class="kpi-box"><div class="kpi-title">الجمعيات الولائية</div><div class="kpi-value">${assocs.length}</div></div>
+    <div class="kpi-box"><div class="kpi-title">الجمعيات المنعقدة</div><div class="kpi-value">${dossiers.filter(d=>d.status==="HELD").length}</div></div>
+    <div class="kpi-box"><div class="kpi-title">طعون تنتظر البت</div><div class="kpi-value">${pendingDirAppeals.length}</div></div>
+    <div class="kpi-box"><div class="kpi-title">نسبة الانعقاد</div><div class="kpi-value">${dossiers.length ? Math.round(dossiers.filter(d=>d.status==="HELD").length*100/dossiers.length) : 0}%</div></div>`;
+  document.getElementById("directorPendingAppealsBody").innerHTML = pendingDirAppeals.map(a => `
+    <tr><td>${a.assocName}</td><td><b>${a.appellant}</b></td><td>${a.subject} <a class="btn btn-outline btn-sm" href="https://mail.google.com/mail/u/0/#search/${encodeURIComponent(a.appellant)}" target="_blank">📎 البريد</a></td>
+    <td><button class="btn btn-success btn-sm" onclick="decideAppeal('${a.id}','ACCEPTED')">قبول</button> <button class="btn btn-danger btn-sm" onclick="decideAppeal('${a.id}','REJECTED')">رفض</button></td></tr>`).join("") || `<tr><td colspan="4">لا توجد طعون عالقة حالياً ✅</td></tr>`;
+  document.getElementById("directorDigitalRegisterBody").innerHTML = state.auditLogs.filter(l => l.action !== "LOGIN" && (!wFilter || l.wilaya === wFilter)).slice(0, 30).map(l => `<tr><td>${l.timestamp}</td><td><code>${l.action}</code></td><td>${l.details}</td></tr>`).join("") || `<tr><td colspan="3">السجل الرقمي جاهز.</td></tr>`;
 
-  const cands = state.candidates.filter(c => !wFilter || c.wilaya === wFilter);
-  document.getElementById("candidatesTableBody").innerHTML = cands.map(c => `<tr><td>${c.assocName}</td><td><b>${c.name}</b> (${c.position})</td><td><button class="btn btn-outline btn-sm" onclick="viewAttachmentModal('ترشح ${c.name}','${c.attachmentName}','${c.attachmentData||""}','${c.position}','${c.name}')">📎 معاينة + إيميل</button></td><td><span class="badge ${c.status==="APPROVED"?"badge-ok":c.status==="REJECTED"?"badge-danger":"badge-warn"}">${c.status}</span></td><td>${c.status==="PENDING"?`<button class="btn btn-success btn-sm" onclick="decideCandidate('${c.id}','APPROVED')">قبول</button> <button class="btn btn-danger btn-sm" onclick="decideCandidate('${c.id}','REJECTED')">رفض</button>`:"—"}</td></tr>`).join("") || `<tr><td colspan="5">لا توجد ترشحات.</td></tr>`;
+  // بوابة الوزير: كشف تداخل الصلاحيات + المديريات + دائرة نسبية + أعمدة بيانية
+  const ninMap = {}, conflicts = [];
+  state.candidates.forEach(c => { if (ninMap[c.nin] && ninMap[c.nin] !== c.assocName) conflicts.push(`تداخل صلاحيات للمترشح (${c.name} - NIN: ${c.nin}) بين: ${ninMap[c.nin]} و ${c.assocName}`); ninMap[c.nin] = c.assocName; });
+  const cBox = document.getElementById("conflictAlertBox");
+  if (conflicts.length) { cBox.classList.remove("hidden"); cBox.innerHTML = `🚨 <b>تنبيه قانوني — تداخل في الصلاحيات والمسؤولية:</b><br>` + conflicts.join("<br>"); } else cBox.classList.add("hidden");
 
-  const appeals = state.appeals.filter(a => !wFilter || a.wilaya === wFilter);
-  document.getElementById("bureauAppealsBody").innerHTML = appeals.map(a => `<tr><td>${a.assocName}</td><td><b>${a.appellant}</b></td><td>${a.subject}</td><td><span class="badge badge-warn">${a.status}</span></td><td>${a.decisionNote || "بانتظار مدير الرياضة"}</td></tr>`).join("") || `<tr><td colspan="5">لا توجد طعون.</td></tr>`;
-  document.getElementById("directorAppealsBody").innerHTML = appeals.map(a => `<tr><td>${a.assocName}</td><td><b>${a.appellant}</b></td><td>${a.subject}<br><button class="btn btn-outline btn-sm" onclick="viewAttachmentModal('طعن ${a.appellant}','${a.attachmentName}','${a.attachmentData||""}','${a.subject.replace(/'/g,"")}','${a.appellant}')">📎 فتح الملف + بريد المديرية</button></td><td><span class="badge ${a.status==="ACCEPTED"?"badge-ok":a.status==="REJECTED"?"badge-danger":"badge-warn"}">${a.status}</span></td><td>${a.status==="PENDING"?`<button class="btn btn-success btn-sm" onclick="decideAppeal('${a.id}','ACCEPTED')">قبول</button> <button class="btn btn-danger btn-sm" onclick="decideAppeal('${a.id}','REJECTED')">رفض</button>`:a.decisionNote}</td></tr>`).join("") || `<tr><td colspan="5">لا توجد طعون.</td></tr>`;
+  document.getElementById("nationalTotalClubs").textContent = state.associations.length;
+  const totalHeld = state.dossiers.filter(d => d.status === "HELD").length;
+  const natPct = state.dossiers.length ? Math.round((totalHeld * 100) / state.dossiers.length) : 0;
+  document.getElementById("nationalStatsSub").textContent = `موزعة على ${state.directorates.length} مديريات ولائية • الطعون العالقة: ${state.appeals.filter(a=>a.status==="PENDING").length}`;
 
-  const allRes = getAllResults().filter(r => !wFilter || r.wilaya === wFilter);
-  const rSel = document.getElementById("resultSelect"), prevR = rSel.value;
-  rSel.innerHTML = `<option value="">-- اختر نتيجة --</option>` + allRes.map(r => `<option value="${r.id}">${r.assocName} (${r.accredited ? "معتمد ✅" : "قيد التدقيق ⏳"})</option>`).join("");
-  if (prevR && allRes.some(x => x.id === prevR)) rSel.value = prevR; else if (allRes.length) rSel.value = allRes[0].id;
-  renderSelectedResult();
+  document.getElementById("directoratesButtonsGrid").innerHTML = state.directorates.map(d => `<button class="btn btn-outline btn-sm" onclick="showDirectorateStatsModal('${d.wilaya}','${d.name}')">🏢 ${d.wilaya} - ${d.name}</button>`).join("");
 
-  document.getElementById("dirKpis").innerHTML = `<div class="kpi-box"><div class="kpi-title">الجمعيات</div><div class="kpi-value">${assocs.length}</div></div><div class="kpi-box"><div class="kpi-title">طعون تنتظر البت</div><div class="kpi-value">${appeals.filter(a=>a.status==="PENDING").length}</div></div>`;
-  document.getElementById("mjsKpis").innerHTML = `<div class="kpi-box"><div class="kpi-title">الجمعيات الوطنية</div><div class="kpi-value">${state.associations.length}</div></div><div class="kpi-box"><div class="kpi-title">المحاضر المؤرشفة</div><div class="kpi-value">${state.results.filter(r=>r.accredited).length}</div></div><div class="kpi-box"><div class="kpi-title">المديريات الولائية</div><div class="kpi-value">${state.directorates.length}</div></div>`;
-  document.getElementById("nationalPvBody").innerHTML = state.results.filter(r => r.accredited).map(r => `<tr><td>${wilayaDisplay(r.wilaya)}</td><td><b>${r.assocName}</b></td><td>${gaTypeArabic(r.type)}</td><td>${r.accreditedAt}</td><td>${r.inspectionVisa}</td><td>✅</td></tr>`).join("") || `<tr><td colspan="6">لا توجد محاضر مؤرشفة.</td></tr>`;
-  document.getElementById("djsListBody").innerHTML = state.directorates.map(d => `<tr><td>${wilayaDisplay(d.wilaya)}</td><td><code>${d.bureauUser}</code></td><td><code>${d.directorUser}</code></td><td>${d.email}</td><td>مفعل 🔒</td></tr>`).join("");
-  document.getElementById("ministerAppealsBody").innerHTML = state.appeals.map(a => `<tr><td>${wilayaDisplay(a.wilaya)}</td><td>${a.assocName}</td><td>${a.appellant}</td><td>${a.subject}</td><td>${a.status} — ${a.decisionNote}</td></tr>`).join("") || `<tr><td colspan="5">لا توجد طعون.</td></tr>`;
-  document.getElementById("wilayaAuditBody").innerHTML = state.auditLogs.filter(l => !wFilter || l.wilaya === wFilter).slice(0, 40).map(l => `<tr><td>${l.timestamp}</td><td>${l.actor}</td><td><code>${l.action}</code></td><td>${l.details}</td></tr>`).join("");
-  document.getElementById("centralAuditBody").innerHTML = state.auditLogs.slice(0, 50).map(l => `<tr><td>${l.timestamp}</td><td>${wilayaDisplay(l.wilaya)}</td><td>${l.actor}</td><td><code>${l.action}</code></td><td>${l.details}</td></tr>`).join("");
-  document.getElementById("notifyTarget").innerHTML = `<option value="ALL">جميع الجمعيات</option>` + assocs.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
-  document.getElementById("notificationsHistory").innerHTML = state.notifications.slice(0, 15).map(n => `<div class="alert alert-info"><b>${n.title}</b> (${n.sentAt})<br>${n.body}</div>`).join("") || `<div class="alert alert-info">لا توجد إشعارات.</div>`;
+  // دائرة نسبية SVG
+  const dash = Math.round((natPct / 100) * 283);
+  document.getElementById("nationalDonutChart").innerHTML = `
+    <svg width="130" height="130" viewBox="0 0 110 110">
+      <circle cx="55" cy="55" r="45" fill="none" stroke="#e2f0e9" stroke-width="14"/>
+      <circle cx="55" cy="55" r="45" fill="none" stroke="#0e9f5a" stroke-width="14" stroke-dasharray="${dash} 283" transform="rotate(-90 55 55)"/>
+      <text x="55" y="60" text-anchor="middle" font-size="20" font-weight="900" fill="#065f37">${natPct}%</text>
+    </svg>
+    <div><b>المنعقدة وطنياً:</b> ${totalHeld} / ${state.dossiers.length}<br><small style="color:var(--muted)">نسبة إنجاز الجمعيات العامة</small></div>`;
+
+  // أعمدة بيانية لكل ولاية
+  document.getElementById("wilayaBarCharts").innerHTML = state.directorates.map(w => {
+    const wd = state.dossiers.filter(d => d.wilaya === w.wilaya);
+    const wh = wd.filter(d => d.status === "HELD").length;
+    const pct = wd.length ? Math.round((wh * 100) / wd.length) : 0;
+    return `<div class="bar-row"><div class="bar-label">${w.wilaya} ${w.name}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><div style="width:36px;font-weight:800;">${pct}%</div></div>`;
+  }).join("");
+
+  document.getElementById("resultSelect").innerHTML = state.results.map(r => `<option value="${r.id}">${r.assocName} (${r.accredited?"معتمد ✅":"قيد التدقيق"})</option>`).join("");
+  document.getElementById("nationalPvBody").innerHTML = state.results.filter(r => r.accredited).map(r => `<tr><td>${wilayaDisplay(r.wilaya)}</td><td><b>${r.assocName}</b></td><td>${gaTypeArabic(r.type)}</td><td>${r.accreditedAt}</td><td>${r.inspectionVisa}</td></tr>`).join("");
+  document.getElementById("notificationsHistory").innerHTML = state.notifications.slice(0, 15).map(n => `<div class="alert alert-info"><b>${n.title}</b> (${n.sentAt})<br>${n.body}</div>`).join("") || `<div class="alert alert-info">لا توجد إشعارات بعد.</div>`;
 }
 
 function renderSelectedDossier() {
   const d = state.dossiers.find(x => x.id === document.getElementById("dossierSelect").value), area = document.getElementById("dossierDetailsArea");
   if (!d) return area.classList.add("hidden"); area.classList.remove("hidden");
   document.getElementById("sessionDateOnly").value = d.submittedAt || ""; document.getElementById("sessionTimeOnly").value = d.time || "09:30"; document.getElementById("sessionPlace").value = d.place || "";
-  document.getElementById("endOfTermElectiveBox").classList.toggle("hidden", d.type !== "AGO");
-  document.getElementById("dossierAgendaList").innerHTML = (d.agenda || []).map(pt => `<li>${pt}</li>`).join("") || `<li>لا توجد نقاط بعد.</li>`;
-  document.getElementById("dossierMetaInfo").innerHTML = `<b>${d.assocName}</b> — ${gaTypeArabic(d.type)} | الأعضاء: ${(d.members || []).length}`;
-  document.getElementById("membersTableBody").innerHTML = (d.members || []).map(m => `<tr><td>${m.name}</td><td><code>${m.nin}</code></td><td>${m.position || "عضو"}</td><td>${m.paid ? "مسدد ✅" : "غير مسدد ❌"}</td></tr>`).join("");
+  document.getElementById("dossierMetaInfo").innerHTML = `<b>${d.assocName}</b> — ${gaTypeArabic(d.type)} | الأعضاء: ${d.members.length}`;
+  document.getElementById("dossierAgendaList").innerHTML = (d.agenda || []).map(p => `<li>${p}</li>`).join("");
+  document.getElementById("membersTableBody").innerHTML = d.members.map((m, idx) => `
+    <tr><td><b>${m.name}</b></td><td><code>${m.nin}</code></td><td>${m.position}</td>
+    <td><button class="btn btn-sm ${m.paid?'btn-success':'btn-danger'}" onclick="toggleMemberPaidStatus('${d.id}',${idx})">${m.paid?'مسدد ✅ (تعديل)':'غير مسدد ❌ (تسوية)'}</button></td></tr>`).join("");
 }
-
 function renderSelectedResult() {
-  const r = getAllResults().find(x => x.id === document.getElementById("resultSelect").value), area = document.getElementById("resultVerifyArea");
+  const r = state.results.find(x => x.id === document.getElementById("resultSelect").value), area = document.getElementById("resultVerifyArea");
   if (!r) return area.classList.add("hidden"); area.classList.remove("hidden");
-  document.getElementById("pvSubFeeReadonly").value = `${r.subscriptionFee || "—"} دج`;
   document.getElementById("resultSummaryBox").innerHTML = `<b>${r.assocName}</b> — ${gaTypeArabic(r.type)} | الاشتراك: ${r.subscriptionFee} دج`;
-  document.getElementById("pvPreviewBox").innerHTML = `<div class="doc-republic">الجمهورية الجزائرية الديمقراطية الشعبية</div><div class="doc-ministry">وزارة الرياضة — مديرية الرياضة (${wilayaDisplay(r.wilaya)})</div><div class="doc-box-title">محضر ${gaTypeArabic(r.type)} — ${r.assocName}</div><pre style="white-space:pre-wrap; font-family:inherit;">${r.auditRecord || "—"}</pre>`;
-  validateAccreditationLock();
 }
 
 Object.assign(window, {
   quickFill, resetToFreshDemoState, handleLogin, logout, toggleSearchDropdown, openGateModal, closeGateModal,
-  openInboxModal, closeActionModal, exportFullBackup, createAssociation, deleteAssociation, focusDossier,
-  toggleDispatchBtn, addMandatoryAgendaPoint, openElectiveFromEndOfTerm, approveGaAndDispatchToRep, setRepStatus,
-  sendElectronicInvitations, registerCandidate, decideCandidate, registerAppealForDirector, decideAppeal,
-  viewAttachmentModal, validateAccreditationLock, accreditAndArchivePV, sendBroadcastNotification, createDirectorate,
+  openInboxModal, closeActionModal, createAssociation, deleteAssociation, focusDossier, toggleDispatchBtn,
+  toggleMemberPaidStatus, addMandatoryAgendaPoint, sendInitialInvitations, approveGaAndDispatchToRep,
+  decideAppeal, decideCandidate, validateAccreditationLock, accreditAndArchivePV, showDirectorateStatsModal,
   renderSelectedDossier, renderSelectedResult, renderAll
 });
 
 startRealtimeFirestore();
-const saved = sessionStorage.getItem(SESSION_USER_KEY);
+const saved = sessionStorage.getItem(SESSION_KEY);
 if (saved) { try { openUserSessionUI(JSON.parse(saved)); } catch {} }
 </script>
 </body>
