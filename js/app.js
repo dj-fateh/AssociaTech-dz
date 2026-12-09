@@ -56,9 +56,9 @@ window.App = (() => {
         },
         { id: "archive", icon: "box-archive", label: "الأرشيف الدائم", show: () => P.hasPerm("archive.view") },
         {
-          id: "rep-requests", icon: "user-check", label: "طلبات الممثلين",
+          id: "rep-requests", icon: "user-check", label: "ممثلي المديرية",
           show: () => P.hasPerm("rep.register"),
-          badge: () => 0
+          badge: () => window.App.vis(window.state.representatives).filter(r => r.status === "PENDING").length
         },
         { id: "files", icon: "folder-open", label: "الملفات والبريد", show: showOperationalLocalTabs },
         { id: "notifications", icon: "bell", label: "الإشعارات", show: () => true }

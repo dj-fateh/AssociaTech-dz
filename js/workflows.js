@@ -1534,6 +1534,60 @@ window.AT_FLOWS = (() => {
     window.UI.openModal("تم تسجيل الممثل بنجاح", `<div class="alert alert-ok">الممثل: <b>${U.esc(v.name)}</b><br>تم إرسال رمز التطبيق إلى البريد المسجل.</div>`);
   }
 
+  async function approveRepresentativeRequest(id) {
+    if (!P.hasPerm("rep.register")) return window.UI.toast("غير مخوّل لاعتماد طلبات الممثلين.", "err");
+    const rep = window.state.representatives.find(x => x.id === id && x.status === "PENDING");
+    if (!rep) return;
+    const v = await window.UI.formModal({
+      title: `اعتماد ممثل المديرية — ${rep.fullName}`,
+      desc: `سيُفعّل حساب الممثل ويُرسل رمز التطبيق إلى ${rep.email || "البريد المسجل"}.`,
+      ok: "اعتماد وإرسال الرمز",
+      fields: [{ id: "confirm", label: "التأكيد", type: "checkbox", checkLabel: "أوافق على اعتماد هذا الممثل", value: false }]
+    });
+    if (!v?.confirm) return;
+    rep.status = "APPROVED";
+    rep.approvedAt = U.today();
+    rep.approvedBy = window.currentUser.name;
+    rep.accessCode = `REP-${rep.wilaya}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const existingAccount = window.state.accounts.find(a => a.entityId === rep.id || a.role === "REP" && a.wilaya === rep.wilaya && a.name === rep.fullName);
+    if (existingAccount) {
+      existingAccount.code = rep.accessCode;
+      existingAccount.name = rep.fullName;
+      existingAccount.entityId = rep.id;
+    } else {
+      window.state.accounts.push({ username: `REP-${rep.wilaya}-${rep.id}`, code: rep.accessCode, role: "REP", wilaya: rep.wilaya, name: rep.fullName, entityId: rep.id });
+    }
+    S.logAudit("اعتماد ممثل مديرية", `${rep.fullName} — ${U.wName(rep.wilaya)}`, rep.wilaya);
+    await S.saveState({ wilaya: rep.wilaya, governance: true, audit: true });
+    const mailResult = await M.sendMail("اعتمادكم كممثل لمديرية الشباب والرياضة", `تم اعتماد طلب تسجيلكم كممثل للمديرية.\nرمز الدخول للتطبيق: ${rep.accessCode}`, { ...rep, routeKind: "representative" }, "REP_APPROVED");
+    window.App.render();
+    window.UI.toast(mailResult?.ok ? "تم اعتماد الممثل وإرسال رمز الدخول." : "تم اعتماد الممثل، لكن تعذر تأكيد إرسال البريد الإلكتروني.", mailResult?.ok ? "ok" : "warn");
+  }
+
+  async function rejectRepresentativeRequest(id) {
+    if (!P.hasPerm("rep.register")) return window.UI.toast("غير مخوّل للبت في طلبات الممثلين.", "err");
+    const rep = window.state.representatives.find(x => x.id === id && x.status === "PENDING");
+    if (!rep) return;
+    const v = await window.UI.formModal({
+      title: `رفض طلب ممثل — ${rep.fullName}`,
+      desc: "يُحفظ التعليل في سجل الطلب ويُرسل إلى مقدم الطلب.",
+      ok: "رفض الطلب",
+      fields: [{ id: "reason", label: "تعليل الرفض", type: "textarea", required: true }]
+    });
+    const reason = String(v?.reason || "").trim();
+    if (!reason) return;
+    rep.status = "REJECTED";
+    rep.decisionNote = reason;
+    rep.rejectedAt = U.today();
+    rep.rejectedBy = window.currentUser.name;
+    window.state.accounts = window.state.accounts.filter(a => a.entityId !== rep.id);
+    S.logAudit("رفض طلب ممثل مديرية", `${rep.fullName}: ${reason}`, rep.wilaya);
+    await S.saveState({ wilaya: rep.wilaya, governance: true, audit: true });
+    const mailResult = await M.sendMail("نتيجة طلب تسجيل ممثل المديرية", `تم رفض طلب تسجيلكم.\nالتعليل: ${reason}`, { ...rep, routeKind: "representative" }, "REP_REJECTED");
+    window.App.render();
+    window.UI.toast(mailResult?.ok ? "تم حفظ قرار الرفض وإبلاغ مقدم الطلب." : "تم حفظ قرار الرفض، لكن تعذر تأكيد إرسال البريد الإلكتروني.", mailResult?.ok ? "ok" : "warn");
+  }
+
   async function registerEntity() {
     if (!P.hasPerm("entities.manage")) return window.UI.toast("إنشاء المديريات والحسابات صلاحية الإدارة المركزية.", "err");
     const v = await window.UI.formModal({
@@ -1749,7 +1803,7 @@ window.AT_FLOWS = (() => {
     requestGA, approveGA, rescheduleGA, postponeGA, cancelGA, addAgenda, addDossierFiles, sendInvites, completeSession, viewDossier,
     addCand, decideCand, referCandAsAppeal, addAppeal, decideAppeal,
     openInspectionWorkbench, confirmAccreditation, viewPV, switchPvSection, printPV, verifyVoteCode,
-    registerRepresentative,
+    registerRepresentative, approveRepresentativeRequest, rejectRepresentativeRequest,
     registerEntity, toggleEntity, regenEntity, regenRepresentative,
     sendNotice, refreshNoticeRecipients, toggleNoticeRecipient, selectAllNoticeRecipients, changeNoticeCategory, submitNotice,
     installDemoModel, restorePreviousModel

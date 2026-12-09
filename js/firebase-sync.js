@@ -414,6 +414,43 @@ window.AT_SYNC = (() => {
     return changed;
   }
 
+  function mergeFieldReports(reportsSnap) {
+    if (!reportsSnap || reportsSnap.empty) return false;
+    let changed = false;
+    const results = new Map(window.state.results.map(r => [r.id, r]));
+    const dossiers = new Map(window.state.dossiers.map(d => [d.id, d]));
+    reportsSnap.forEach(docSnap => {
+      if (docSnap.metadata?.hasPendingWrites) return;
+      const report = docSnap.data();
+      if (!report?.id || !report.assocId || !shouldAcceptDoc(`field-report:${docSnap.id}`, report)) return;
+      // Keep a later official/accredited result from the club snapshot authoritative.
+      const existing = results.get(report.id);
+      if (!existing || !existing.accredited) {
+        results.set(report.id, {
+          ...report,
+          source: "APP",
+          accredited: false,
+          documentKind: report.documentKind || (report.isCancelledForQuorum ? "NO_QUORUM" : "PV"),
+          place: report.place || report.reportData?.place || "",
+          presentCount: Number(report.presentCount ?? report.reportData?.presentCount ?? 0),
+          quorumRequired: Number(report.quorumRequired ?? report.reportData?.quorumRequired ?? 0),
+          updatedAt: report.updatedAt || report.submittedAt
+        });
+      }
+      const dossier = dossiers.get(report.dossierId);
+      if (dossier && report.dossierStatus) {
+        dossiers.set(dossier.id, { ...dossier, status: report.dossierStatus,
+          secondConvocationDate: report.secondConvocationDate || dossier.secondConvocationDate });
+      }
+      changed = true;
+    });
+    if (changed) {
+      window.state.results = Array.from(results.values());
+      window.state.dossiers = Array.from(dossiers.values());
+    }
+    return changed;
+  }
+
   async function pullFromCloudOnStartup() {
     if (!window.FB) {
       setCloud(false);
@@ -447,31 +484,35 @@ window.AT_SYNC = (() => {
         }
       } else if (scope.isNat) {
         // صلاحية وطنية: جلب كامل المجموعات
-        const [clubsSnap, govSnap, filesSnap, archiveSnap] = await Promise.all([
+        const [clubsSnap, govSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
           window.FB.getDocs(window.FB.collection(window.FB.db, COLS.clubs)),
           window.FB.getDocs(window.FB.collection(window.FB.db, COLS.governance)),
           window.FB.getDocs(window.FB.collection(window.FB.db, COLS.files)),
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.archive))
+          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.archive)),
+          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.fieldReports))
         ]);
         mergeClubSnapshot(clubsSnap);
         mergeGovDocs(govSnap.docs || []);
         mergeFilesSnapshot(filesSnap);
         mergeArchiveSnapshot(archiveSnap);
+        mergeFieldReports(reportsSnap);
         nationalLoaded = true;
       } else {
         // صلاحية ولائية: تقييد جميع الاستعلامات بالولاية المعنية فقط + national_summary للإعدادات
         const w = scope.wilaya;
-        const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap] = await Promise.all([
+        const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
           window.FB.getDocs(scopedCollectionQuery(COLS.clubs, w)),
           window.FB.getDoc(window.FB.doc(window.FB.db, COLS.governance, "national_summary")),
           window.FB.getDoc(window.FB.doc(window.FB.db, COLS.governance, `wilaya_${w}`)),
           window.FB.getDocs(scopedCollectionQuery(COLS.files, w)),
-          window.FB.getDocs(scopedCollectionQuery(COLS.archive, w))
+          window.FB.getDocs(scopedCollectionQuery(COLS.archive, w)),
+          window.FB.getDocs(scopedCollectionQuery(COLS.fieldReports, w))
         ]);
         mergeClubSnapshot(clubsSnap);
         mergeGovDocs([natGovSnap, wGovSnap]);
         mergeFilesSnapshot(filesSnap);
         mergeArchiveSnapshot(archiveSnap);
+        mergeFieldReports(reportsSnap);
       }
 
       window.AT_STATE.persistLocal();
@@ -557,6 +598,9 @@ window.AT_SYNC = (() => {
           }),
           window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.archive), snap => {
             if (mergeArchiveSnapshot(snap)) onRemoteChange();
+          }),
+          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.fieldReports), snap => {
+            if (mergeFieldReports(snap)) onRemoteChange();
           })
         );
       } else {
@@ -576,6 +620,9 @@ window.AT_SYNC = (() => {
           }),
           window.FB.onSnapshot(scopedCollectionQuery(COLS.archive, w), snap => {
             if (mergeArchiveSnapshot(snap)) onRemoteChange();
+          }),
+          window.FB.onSnapshot(scopedCollectionQuery(COLS.fieldReports, w), snap => {
+            if (mergeFieldReports(snap)) onRemoteChange();
           })
         );
       }

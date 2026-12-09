@@ -100,6 +100,32 @@ service cloud.firestore {
         && timestampString(d.updatedAt);
     }
 
+    function validFieldReport(d, reportId) {
+      return d.keys().hasOnly([
+          'id', 'dossierId', 'assocId', 'assocName', 'assemblyTitle', 'wilaya', 'directorName',
+          'subscriptionFee', 'isCancelledForQuorum', 'documentKind', 'approvalStatus', 'dossierStatus',
+          'secondConvocationDate', 'submittedAt', 'updatedAt', 'officialMinutes', 'auditRecord', 'reportData',
+          'source', 'accredited', 'type', 'place', 'presentCount', 'quorumRequired', 'quorumMet'
+        ])
+        && d.id == reportId
+        && boundedString(d.id, 160)
+        && boundedString(d.dossierId, 120)
+        && boundedString(d.assocId, 120)
+        && boundedString(d.assocName, 240)
+        && boundedString(d.wilaya, 4)
+        && boundedString(d.approvalStatus, 40)
+        && d.isCancelledForQuorum is bool
+        && d.accredited == false
+        && d.officialMinutes is string && d.officialMinutes.size() <= 20000
+        && d.auditRecord is string && d.auditRecord.size() <= 20000
+        && d.reportData is map
+        && d.presentCount is int && d.presentCount >= 0
+        && d.quorumRequired is int && d.quorumRequired >= 0
+        && d.quorumMet is bool
+        && timestampString(d.submittedAt)
+        && timestampString(d.updatedAt);
+    }
+
     // تنبيه أمني: هذه القواعد تتحقق من بنية الوثائق وأحجامها لبيئة النموذج الأولي.
     // للإنتاج الرسمي يجب ربط تسجيل الدخول بـ Firebase Authentication + Custom Claims (role, wilaya)
     // واستبدال allow read/write بشرط request.auth != null && request.auth.token.role == ...
@@ -136,6 +162,11 @@ service cloud.firestore {
     match /associatech_dz_audit/{docId} {
       allow read: if true;
       allow create, update: if validAudit(request.resource.data);
+      allow delete: if false;
+    }
+    match /associatech_dz_field_reports/{reportId} {
+      allow read: if true;
+      allow create, update: if validFieldReport(request.resource.data, reportId);
       allow delete: if false;
     }
     match /{document=**} {

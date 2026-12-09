@@ -21,7 +21,8 @@ window.AT_CONFIG = {
     governance: "associatech_dz_governance",
     files: "associatech_dz_files",
     archive: "associatech_dz_archive",
-    audit: "associatech_dz_audit"
+    audit: "associatech_dz_audit",
+    fieldReports: "associatech_dz_field_reports"
   },
   branding: {
     appName: "AssociaTech-DZ",
