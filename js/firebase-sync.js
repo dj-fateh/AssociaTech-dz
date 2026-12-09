@@ -370,6 +370,24 @@ window.AT_SYNC = (() => {
       }
     });
 
+    // Backfill one in-app notice for pending requests created by app builds that
+    // saved the representative but did not include a notification yet.
+    repMap.forEach(rep => {
+      if (!rep || rep.status !== "PENDING") return;
+      const noticeId = `NOTICE-${rep.id}`;
+      if (nMap.has(noticeId)) return;
+      nMap.set(noticeId, {
+        id: noticeId,
+        repId: rep.id,
+        title: "طلب تسجيل ممثل مديرية جديد",
+        body: `${rep.fullName || "ممثل جديد"} — ${rep.grade || "ممثل مديرية"} — الولاية ${rep.wilaya || ""}. يرجى مراجعة الطلب في إطار ممثلي المديرية.`,
+        target: `ROLE:DJS-BUREAU:W:${rep.wilaya || "00"}`,
+        sentAt: rep.submittedAt || new Date().toISOString(),
+        by: "تطبيق ممثل المديرية"
+      });
+      changed = true;
+    });
+
     if (!changed) return false;
     window.state.accounts = Array.from(accMap.values());
     window.state.entities = Array.from(entMap.values());
