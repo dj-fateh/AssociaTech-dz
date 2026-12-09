@@ -335,6 +335,23 @@ window.AT_FLOWS = (() => {
     return `<ul style="padding-right:18px;margin:6px 0">${items.join("")}</ul>`;
   }
 
+  async function addDossierFiles(id) {
+    if (!P.hasPerm("ga.request")) return window.UI.toast("غير مخوّل لإضافة ملفات إلى الطلب.", "err");
+    const d = window.state.dossiers.find(x => x.id === id);
+    if (!d) return;
+    const v = await window.UI.formModal({ title: `إضافة ملف — ${d.assocName}`, desc: "يُضاف الملف إلى مرفقات طلب الجمعية العامة.", ok: "رفع الملف", fields: [{ id: "file", label: "اختر ملفاً", type: "file", required: true }] });
+    if (!v?.file) return;
+    const up = await M.uploadCore(v.file, { subject: `مرفق طلب جمعية عامة — ${d.assocName}`, category: "وثيقة إدارية", toKey: "central", assocId: d.assocId, dossierId: d.id });
+    if (up === false) return;
+    if (up) {
+      d.attachments ||= [];
+      d.attachments.push({ id: up.id, name: up.name, source: "PORTAL", category: "وثيقة إدارية", size: up.size, date: U.today() });
+    }
+    await S.saveState({ clubId: d.assocId, dossierId: d.id, files: true });
+    window.App.render();
+    viewDossier(id);
+  }
+
   async function requestGA() {
     if (!P.hasPerm("ga.request")) return window.UI.toast("غير مخوّل لإيداع طلب جمعية عامة.", "err");
     const opts = window.App.assocOptions();
@@ -423,6 +440,7 @@ window.AT_FLOWS = (() => {
     await S.saveState({ clubId: d.assocId, dossierId: d.id, audit: true });
     window.App.render();
     window.UI.toast("تمت البرمجة وتفويض الممثل وإخطار الجمعية.", "ok");
+    await sendInvites(id);
   }
 
   async function rescheduleGA(id) {
@@ -736,6 +754,18 @@ window.AT_FLOWS = (() => {
     const [l, c] = U.gaStatus(d.status);
     const q = S.calculateQuorum(d);
     const ageLocked = S.hasPendingAgeAppeal(d.assocId, d.id);
+    const editable = !["HELD", "ARCHIVED", "ACCREDITED", "CANCELED"].includes(d.status);
+    const actions = `<section class="panel" style="margin-top:14px"><h3>إجراءات الطلب</h3>
+      <p class="small muted">تُنفذ الخطوات من هنا وفق حالة الطلب وصلاحيات حسابك.</p><div class="row-actions">
+      ${P.hasPerm("ga.request") && editable ? `<button type="button" class="btn btn-sm" onclick="AT_FLOWS.addDossierFiles('${U.esc(d.id)}')">إضافة ملفات</button>` : ""}
+      ${P.hasPerm("ga.agenda") && editable ? `<button type="button" class="btn btn-sm" onclick="AT_FLOWS.addAgenda('${U.esc(d.id)}')">إضافة نقطة لجدول الأعمال</button>` : ""}
+      ${P.hasPerm("ga.approve") && d.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.approveGA('${U.esc(d.id)}')">اعتماد الطلب وتعيين ممثل</button>` : ""}
+      ${P.hasPerm("ga.reject") && ["PENDING", "APPROVED"].includes(d.status) ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.postponeGA('${U.esc(d.id)}')">تأجيل بتعليل</button>` : ""}
+      ${P.hasPerm("ga.reschedule") && editable ? `<button type="button" class="btn btn-sm" onclick="AT_FLOWS.rescheduleGA('${U.esc(d.id)}')">تعديل الموعد</button>` : ""}
+      ${P.hasPerm("ga.invites") && d.status === "APPROVED" ? `<button type="button" class="btn btn-sm btn-blue" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.sendInvites('${U.esc(d.id)}')">${d.initialInviteSent ? "إعادة الاستدعاءات / تأكيد الموعد" : "إرسال الاستدعاءات والتذكيرات"}</button>` : ""}
+      ${P.hasPerm("ga.complete") && d.status === "APPROVED" ? `<button type="button" class="btn btn-sm btn-primary" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.completeSession('${U.esc(d.id)}')">إكمال الجلسة وإصدار المحضر</button>` : ""}
+      ${P.hasPerm("ga.cancel") && editable ? `<button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.cancelGA('${U.esc(d.id)}')">إلغاء الطلب بتعليل</button>` : ""}
+      </div></section>`;
     window.UI.openModal(
       `${d.assocName} — ${U.gaType(d.type)}`,
       `<p>${U.badge(l, c)} ${ageLocked ? U.badge("مقفلة بسبب طعن معلق", "danger") : ""} &nbsp; ${U.esc(d.submittedAt)} ${U.esc(d.time || "")} — ${U.esc(d.place || "")}</p>
@@ -747,7 +777,8 @@ window.AT_FLOWS = (() => {
        <h3 style="margin:10px 0 4px">الوثائق المرفقة بالطلب (${d.source === "APP" ? "من تطبيق الجمعية" : "من البوابة"})</h3>
        ${renderDossierAttachmentsHtml(d.assocId, d)}
        <h3 style="margin:10px 0 4px">جدول الأعمال</h3>
-       <ol style="padding-right:20px">${(d.agenda || []).map(a => `<li>${U.esc(U.maskSensitiveText(a))}</li>`).join("") || "<li>—</li>"}</ol>`
+       <ol style="padding-right:20px">${(d.agenda || []).map(a => `<li>${U.esc(U.maskSensitiveText(a))}</li>`).join("") || "<li>—</li>"}</ol>${actions}`
+      , true
     );
   }
 
@@ -1715,7 +1746,7 @@ window.AT_FLOWS = (() => {
   return {
     createAssoc, setAssocStatus, regenCode, deleteAssoc, viewAssoc,
     addMember, removeMember, togglePaid, importMembers,
-    requestGA, approveGA, rescheduleGA, postponeGA, cancelGA, addAgenda, sendInvites, completeSession, viewDossier,
+    requestGA, approveGA, rescheduleGA, postponeGA, cancelGA, addAgenda, addDossierFiles, sendInvites, completeSession, viewDossier,
     addCand, decideCand, referCandAsAppeal, addAppeal, decideAppeal,
     openInspectionWorkbench, confirmAccreditation, viewPV, switchPvSection, printPV, verifyVoteCode,
     registerRepresentative,

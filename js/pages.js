@@ -457,14 +457,7 @@ window.AT_PAGES = (() => {
           <td class="small">النصاب: <b>${q.quorumRequired}</b> (${q.paidVotingCount}/${q.votingCount})</td>
           <td>${U.esc(d.place || "—")}</td>
           <td><div class="row-actions">
-            <button type="button" class="btn btn-sm" onclick="AT_FLOWS.viewDossier('${U.esc(d.id)}')">التفاصيل</button>
-            ${P.hasPerm("ga.approve") && d.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.approveGA('${U.esc(d.id)}')">اعتماد وتعيين ممثل</button>` : ""}
-            ${P.hasPerm("ga.reject") && d.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.postponeGA('${U.esc(d.id)}')">تأجيل</button>` : ""}
-            ${P.hasPerm("ga.reschedule") && !["HELD", "ARCHIVED", "ACCREDITED"].includes(d.status) ? `<button type="button" class="btn btn-sm" onclick="AT_FLOWS.rescheduleGA('${U.esc(d.id)}')">تعديل الموعد</button>` : ""}
-            ${P.hasPerm("ga.invites") && d.status === "APPROVED" ? `<button type="button" class="btn btn-sm btn-blue" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.sendInvites('${U.esc(d.id)}')">${d.initialInviteSent ? "إعادة الاستدعاءات" : "استدعاءات وتذكيرات"}</button>` : ""}
-            ${P.hasPerm("ga.complete") && d.status === "APPROVED" ? `<button type="button" class="btn btn-sm btn-primary" ${ageLocked ? "disabled" : ""} onclick="AT_FLOWS.completeSession('${U.esc(d.id)}')">إكمال وإصدار المحضر</button>` : ""}
-            ${P.hasPerm("ga.agenda") && !["HELD", "ARCHIVED", "ACCREDITED"].includes(d.status) ? `<button type="button" class="btn btn-sm" onclick="AT_FLOWS.addAgenda('${U.esc(d.id)}')">+ نقطة إلزامية</button>` : ""}
-            ${P.hasPerm("ga.cancel") && !["HELD", "ARCHIVED", "ACCREDITED", "CANCELED"].includes(d.status) ? `<button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.cancelGA('${U.esc(d.id)}')">إلغاء الطلب بتعليل</button>` : ""}
+            <button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.viewDossier('${U.esc(d.id)}')"><i class="fas fa-eye"></i> التفاصيل</button>
           </div></td>
         </tr>`;
       });
