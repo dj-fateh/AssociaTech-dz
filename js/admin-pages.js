@@ -31,9 +31,9 @@ window.AT_ADMIN_PAGES = (() => {
               <input class="form-input" type="number" min="50" max="5120" id="set_maxKB" value="${U.esc(s.maxFileKB)}">
             </div>
             <div class="form-group">
-              <label class="form-label" for="set_syncMode">نمط المزامنة مع Firebase</label>
+              <label class="form-label" for="set_syncMode">نمط المزامنة مع Realtime Database</label>
               <select class="form-input" id="set_syncMode">
-                <option value="realtime" ${s.syncMode === "realtime" ? "selected" : ""}>مزامنة لحظية فورية (onSnapshot)</option>
+                <option value="realtime" ${s.syncMode === "realtime" ? "selected" : ""}>مزامنة لحظية فورية</option>
                 <option value="session" ${s.syncMode === "session" ? "selected" : ""}>تجميع الجلسة ومزامنة عند الطلب/الخروج</option>
               </select>
             </div>
@@ -76,7 +76,7 @@ window.AT_ADMIN_PAGES = (() => {
     return `
       <div class="panel">
         <h3>مصفوفة الصلاحيات الديناميكية (Separation of Duties)</h3>
-        <div class="alert alert-info">يمكن للإدارة المركزية تعديل صلاحيات الأدوار هنا وحفظها في Firestore دون تعديل الكود البرمجي.</div>
+        <div class="alert alert-info">يمكن للإدارة المركزية تعديل صلاحيات الأدوار هنا وحفظها في Realtime Database دون تعديل الكود البرمجي.</div>
         <div class="toolbar">
           <button type="button" class="btn btn-primary" onclick="AT_ADMIN_PAGES.savePermissionsMatrix()"><i class="fas fa-save"></i> حفظ مصفوفة الصلاحيات</button>
           <button type="button" class="btn btn-warn" onclick="AT_ADMIN_PAGES.resetPermissionsMatrix()"><i class="fas fa-rotate-left"></i> استعادة الصلاحيات القانونية الافتراضية</button>
@@ -102,13 +102,13 @@ window.AT_ADMIN_PAGES = (() => {
     const qCount = Number(d.count || 0) + S.getSyncQueue().length;
     return `
       <div class="cards">
-        <div class="stat"><b>${window.FB ? "متصل" : "محلي"}</b><span>Firebase (${U.esc(s.firebaseProjectId)})</span></div>
+        <div class="stat"><b>${window.FB ? "متصل" : "محلي"}</b><span>Realtime Database</span></div>
         <div class="stat blue"><b>${gh ? "منشور" : "محلي"}</b><span>GitHub Pages (${U.esc(location.hostname || "localhost")})</span></div>
         <div class="stat warn"><b style="font-size:15px" class="ltr">${U.esc(s.centralEmail)}</b><span>البريد المركزي</span></div>
         <button type="button" class="stat clickable ${qCount ? "warn" : ""}" onclick="AT_SYNC.openSyncQueueModal()"><b>${qCount}</b><span>في الطابور • آخر مزامنة: ${U.esc(window.AT_SYNC.getLastSyncTime() || "عند الفتح")}</span></button>
       </div>
       <div class="panel">
-        <h3>إعدادات جسر البريد (Google Apps Script) وFirebase</h3>
+        <h3>إعدادات جسر البريد (Google Apps Script) وقاعدة البيانات اللحظية</h3>
         <form onsubmit="AT_ADMIN_PAGES.saveBridgeSettings(event)">
           <div class="grid2">
             <div class="form-group">
@@ -131,12 +131,8 @@ window.AT_ADMIN_PAGES = (() => {
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label" for="set_fbProject">معرّف مشروع Firebase (Project ID)</label>
-              <input class="form-input ltr" id="set_fbProject" value="${U.esc(s.firebaseProjectId)}">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="set_fbDomain">نطاق المصادقة (Auth Domain)</label>
-              <input class="form-input ltr" id="set_fbDomain" value="${U.esc(s.firebaseAuthDomain)}">
+              <label class="form-label" for="set_rtdbUrl">عنوان Realtime Database (ثابت ومحصور في الإعدادات البرمجية)</label>
+              <input class="form-input ltr" id="set_rtdbUrl" value="${U.esc(window.AT_CONFIG.rtdb.databaseURL)}" readonly>
             </div>
           </div>
           <div class="toolbar">
@@ -270,7 +266,7 @@ window.AT_ADMIN_PAGES = (() => {
         <div class="tabs" role="tablist" aria-label="تبويبات الإعدادات">
           <button type="button" role="tab" aria-selected="${settingsTab === "general"}" class="tab-btn ${settingsTab === "general" ? "active" : ""}" onclick="AT_ADMIN_PAGES.setSettingsTab('general')"><i class="fas fa-sliders"></i> الإعدادات والضوابط القانونية</button>
           <button type="button" role="tab" aria-selected="${settingsTab === "permissions"}" class="tab-btn ${settingsTab === "permissions" ? "active" : ""}" onclick="AT_ADMIN_PAGES.setSettingsTab('permissions')"><i class="fas fa-user-shield"></i> مصفوفة الصلاحيات</button>
-          <button type="button" role="tab" aria-selected="${settingsTab === "bridge"}" class="tab-btn ${settingsTab === "bridge" ? "active" : ""}" onclick="AT_ADMIN_PAGES.setSettingsTab('bridge')"><i class="fas fa-plug"></i> الربط (Firebase / البريد / GitHub)</button>
+          <button type="button" role="tab" aria-selected="${settingsTab === "bridge"}" class="tab-btn ${settingsTab === "bridge" ? "active" : ""}" onclick="AT_ADMIN_PAGES.setSettingsTab('bridge')"><i class="fas fa-plug"></i> الربط (Realtime Database / البريد / GitHub)</button>
         </div>
       `;
 
@@ -280,7 +276,7 @@ window.AT_ADMIN_PAGES = (() => {
           ? renderPermissionsTab()
           : renderBridgeTab(s);
 
-      return window.UI.head("الإعدادات والصلاحيات والربط", "تخصيص الضوابط القانونية، مصفوفة الصلاحيات، وإعدادات Firebase وجسر البريد.") + tabsHtml + contentHtml;
+      return window.UI.head("الإعدادات والصلاحيات والربط", "تخصيص الضوابط القانونية، مصفوفة الصلاحيات، وإعدادات قاعدة البيانات اللحظية وجسر البريد.") + tabsHtml + contentHtml;
     }
   };
 
@@ -334,18 +330,12 @@ window.AT_ADMIN_PAGES = (() => {
   async function saveBridgeSettings(e) {
     e.preventDefault();
     const s = window.state.settings;
-    const oldProj = s.firebaseProjectId;
     s.bridgeUrl = U.$("set_bridgeUrl").value.trim();
     s.bridgeKey = U.$("set_bridgeKey").value.trim();
     s.centralEmail = U.$("set_centralEmail").value.trim();
     s.mailMode = U.$("set_mailMode").value;
-    s.firebaseProjectId = U.$("set_fbProject").value.trim();
-    s.firebaseAuthDomain = U.$("set_fbDomain").value.trim();
 
-    if (s.firebaseProjectId && s.firebaseProjectId !== oldProj && window.initFirebaseClient) {
-      await window.initFirebaseClient({ projectId: s.firebaseProjectId, authDomain: s.firebaseAuthDomain });
-    }
-    S.logAudit("تعديل الإعدادات", `تحديث إعدادات الربط (${s.mailMode} — ${s.firebaseProjectId})`);
+    S.logAudit("تعديل الإعدادات", `تحديث إعدادات الربط (${s.mailMode})`);
     await S.saveState({ wilaya: "00", governance: true, audit: true });
     window.App.render();
     window.UI.toast("تم حفظ إعدادات الربط.", "ok");

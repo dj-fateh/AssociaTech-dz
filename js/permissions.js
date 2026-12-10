@@ -100,8 +100,7 @@ window.AT_PERMS = (() => {
     bridgeUrl: window.AT_CONFIG.bridgeUrl,
     bridgeKey: window.AT_CONFIG.bridgeKey,
     centralEmail: window.AT_CONFIG.centralEmail,
-    firebaseProjectId: window.AT_CONFIG.firebase.projectId,
-    firebaseAuthDomain: window.AT_CONFIG.firebase.authDomain
+    rtdbUrl: window.AT_CONFIG.rtdb.databaseURL
   };
 
   function getSettings() {

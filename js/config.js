@@ -1,8 +1,9 @@
 /* ===================== الإعدادات والثوابت الأساسية ===================== */
 window.AT_CONFIG = {
-  firebase: {
-    projectId: "associatech-web",
-    authDomain: "associatech-web.firebaseapp.com"
+  /* قاعدة البيانات الوحيدة المعتمدة: Firebase Realtime Database (لا يوجد أي اعتماد على Firestore) */
+  rtdb: {
+    databaseURL: "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app",
+    root: "associatech_dz"
   },
   bridgeUrl: "https://script.google.com/macros/s/AKfycbzS58QUlL4boVFNPj9B6np9FaaB9G6P7CCPW5_gX6xDlA-V2hJ18pmjdS1PV90Zo38/exec",
   bridgeKey: "ATDZ-2026-SECRET",
@@ -14,15 +15,16 @@ window.AT_CONFIG = {
     association: "champdetirainmlila@gmail.com",
     members: "popip0001000@gmail.com"
   },
-  stateDoc: ["associatech_dz", "portal_state"],
-  collections: {
-    clubs: "associatech_dz_clubs",
-    dossiers: "associatech_dz_dossiers",
-    governance: "associatech_dz_governance",
-    files: "associatech_dz_files",
-    archive: "associatech_dz_archive",
-    audit: "associatech_dz_audit",
-    fieldReports: "associatech_dz_field_reports"
+  /* مسارات العقد تحت الجذر rtdb.root */
+  paths: {
+    portalState: "portal_state",
+    clubs: "clubs",
+    dossiers: "dossiers",
+    governance: "governance",
+    files: "files",
+    archive: "archive",
+    audit: "audit",
+    fieldReports: "field_reports"
   },
   branding: {
     appName: "AssociaTech-DZ",

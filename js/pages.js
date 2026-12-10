@@ -663,7 +663,7 @@ window.AT_PAGES = (() => {
       const s = P.getSettings();
       return window.UI.head(
         "الملفات والبريد الإلكتروني",
-        `التخزين السحابي عبر Google Drive والبيانات الوصفية فقط في Firestore (الحد الأقصى: ${s.maxFileKB} كيلوبايت).`,
+        `التخزين السحابي عبر Google Drive والبيانات الوصفية فقط في Realtime Database (الحد الأقصى: ${s.maxFileKB} كيلوبايت).`,
         `${P.hasPerm("files.sync_inbox") ? `<button type="button" class="btn btn-blue" onclick="AT_MAIL.syncInbox()"><i class="fas fa-rotate"></i> مزامنة البريد الوارد</button>` : ""}
          ${P.hasPerm("files.upload") ? `<button type="button" class="btn btn-primary" onclick="AT_MAIL.uploadFile()"><i class="fas fa-upload"></i> رفع ملف</button>` : ""}`
       )

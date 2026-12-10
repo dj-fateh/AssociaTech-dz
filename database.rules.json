@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "associatech_dz": {
+      ".read": true,
+      ".write": true,
+      "clubs":        { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
+      "files":        { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
+      "archive":      { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
+      "field_reports":{ ".indexOn": ["wilaya"] },
+      "governance":   { "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 4000000" } } },
+      "dossiers":     { "$id": {} },
+      "audit":        { "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
+      "portal_state": { "json": { ".validate": "newData.isString() && newData.val().length < 1000000" } }
+    }
+  }
+}
