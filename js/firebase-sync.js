@@ -221,7 +221,7 @@ window.AT_SYNC = (() => {
             entities: isNatScope ? window.state.entities : window.state.entities.filter(e => e.wilaya === w),
             directorates: isNatScope ? window.state.directorates : window.state.directorates.filter(d => d.wilaya === w),
             representatives: isNatScope ? window.state.representatives : window.state.representatives.filter(r => r.wilaya === w),
-            notifications: window.state.notifications.slice(0, 80),
+            notifications: window.state.notifications.slice(0, 150),
             settings: window.state.settings,
             permissions: window.state.permissions,
             updatedAt: nowIso,
@@ -242,6 +242,7 @@ window.AT_SYNC = (() => {
             fileId: f.id,
             wilaya: f.wilaya || "00",
             assocId: f.assocId || "",
+            deleted: Boolean(f.deleted),
             file: cleanMeta,
             updatedAt: nowIso,
             rev: nextRev,
@@ -370,8 +371,6 @@ window.AT_SYNC = (() => {
       }
     });
 
-    // Backfill one in-app notice for pending requests created by app builds that
-    // saved the representative but did not include a notification yet.
     repMap.forEach(rep => {
       if (!rep || rep.status !== "PENDING") return;
       const noticeId = `NOTICE-${rep.id}`;
@@ -403,7 +402,12 @@ window.AT_SYNC = (() => {
     filesSnap.forEach(docSnap => {
       if (docSnap.metadata?.hasPendingWrites) return;
       const fd = docSnap.data();
+      const fid = fd?.fileId || fd?.file?.id || docSnap.id;
       if (!shouldAcceptDoc(`file:${docSnap.id}`, fd)) return;
+      if (fd.deleted) {
+        if (fMap.delete(fid)) changed = true;
+        return;
+      }
       if (fd.file && fd.file.id) {
         const localF = fMap.get(fd.file.id);
         if (!localF || window.AT_STATE.isNewerRecord(fd.updatedAt, localF.updatedAt, fd.rev)) {
@@ -437,11 +441,24 @@ window.AT_SYNC = (() => {
     let changed = false;
     const results = new Map(window.state.results.map(r => [r.id, r]));
     const dossiers = new Map(window.state.dossiers.map(d => [d.id, d]));
+    const fieldReportsMap = new Map((window.state.fieldReports || []).map(r => [r.id, r]));
+
     reportsSnap.forEach(docSnap => {
       if (docSnap.metadata?.hasPendingWrites) return;
       const report = docSnap.data();
       if (!report?.id || !report.assocId || !shouldAcceptDoc(`field-report:${docSnap.id}`, report)) return;
-      // Keep a later official/accredited result from the club snapshot authoritative.
+
+      fieldReportsMap.set(report.id, {
+        ...report,
+        source: "APP",
+        accredited: false,
+        documentKind: report.documentKind || (report.isCancelledForQuorum ? "NO_QUORUM" : "PV"),
+        place: report.place || report.reportData?.place || "",
+        presentCount: Number(report.presentCount ?? report.reportData?.presentCount ?? 0),
+        quorumRequired: Number(report.quorumRequired ?? report.reportData?.quorumRequired ?? 0),
+        updatedAt: report.updatedAt || report.submittedAt
+      });
+
       const existing = results.get(report.id);
       if (!existing || !existing.accredited) {
         results.set(report.id, {
@@ -455,14 +472,20 @@ window.AT_SYNC = (() => {
           updatedAt: report.updatedAt || report.submittedAt
         });
       }
+
       const dossier = dossiers.get(report.dossierId);
       if (dossier && report.dossierStatus) {
-        dossiers.set(dossier.id, { ...dossier, status: report.dossierStatus,
-          secondConvocationDate: report.secondConvocationDate || dossier.secondConvocationDate });
+        dossiers.set(dossier.id, {
+          ...dossier,
+          status: report.dossierStatus,
+          secondConvocationDate: report.secondConvocationDate || dossier.secondConvocationDate
+        });
       }
       changed = true;
     });
+
     if (changed) {
+      window.state.fieldReports = Array.from(fieldReportsMap.values());
       window.state.results = Array.from(results.values());
       window.state.dossiers = Array.from(dossiers.values());
     }
@@ -494,14 +517,12 @@ window.AT_SYNC = (() => {
       }
 
       if (scope.preLogin) {
-        // قبل تسجيل الدخول: جلب وثائق الحوكمة والحسابات فقط لتقليل القراءات
         const govSnap = await window.FB.getDocs(window.FB.collection(window.FB.db, COLS.governance));
         mergeGovDocs(govSnap.docs || []);
         if (!stateSnap.exists() && govSnap.empty) {
           await flushSessionChanges(true);
         }
       } else if (scope.isNat) {
-        // صلاحية وطنية: جلب كامل المجموعات
         const [clubsSnap, govSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
           window.FB.getDocs(window.FB.collection(window.FB.db, COLS.clubs)),
           window.FB.getDocs(window.FB.collection(window.FB.db, COLS.governance)),
@@ -516,7 +537,6 @@ window.AT_SYNC = (() => {
         mergeFieldReports(reportsSnap);
         nationalLoaded = true;
       } else {
-        // صلاحية ولائية: تقييد جميع الاستعلامات بالولاية المعنية فقط + national_summary للإعدادات
         const w = scope.wilaya;
         const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
           window.FB.getDocs(scopedCollectionQuery(COLS.clubs, w)),
@@ -551,7 +571,6 @@ window.AT_SYNC = (() => {
     }
   }
 
-  /* تحميل البيانات الوطنية عند الطلب فقط (مثلاً عند تبديل مدير الولاية إلى النطاق الوطني) */
   async function loadNationalOverviewData() {
     if (!window.FB || nationalLoaded) return false;
     try {
@@ -573,6 +592,7 @@ window.AT_SYNC = (() => {
   function stopListeners() {
     unsubscribers.forEach(fn => { try { fn(); } catch {} });
     unsubscribers = [];
+    nationalLoaded = false;
   }
 
   function attachRealtimeListeners() {
@@ -582,7 +602,7 @@ window.AT_SYNC = (() => {
     if (mode !== "realtime") return;
 
     const scope = getActiveScope();
-    if (scope.preLogin) return; // يتم تفعيل المستمعات المقيّدة فور فتح الجلسة
+    if (scope.preLogin) return;
 
     const onRemoteChange = () => {
       lastSyncTime = new Date().toLocaleTimeString("fr-DZ");
@@ -667,7 +687,6 @@ window.AT_SYNC = (() => {
       ? await window.AT_MAIL.retryPendingFiles()
       : { total: 0, succeeded: 0 };
 
-    // إعادة محاولة إشعارات البريد العالقة
     const noticeOps = window.AT_STATE.getSyncQueue().filter(x => x.kind === "EMAIL_NOTICE" && x.payload);
     let noticesOk = 0;
     for (const op of noticeOps) {

@@ -96,7 +96,8 @@ window.AT_PAGES = (() => {
         ["الولاية", "الجمعية", "النوع", "التاريخ والمكان", "الممثل", "النصاب"],
         list.map(d => {
           const q = S.calculateQuorum(d);
-          return `<tr><td>${U.esc(U.wName(d.wilaya))}</td><td><b>${U.esc(d.assocName)}</b></td><td>${U.esc(U.gaType(d.type))}</td><td>${U.esc(d.submittedAt)} — ${U.esc(d.place || "—")}</td><td>${U.esc(d.repName || "—")}</td><td>${q.quorumRequired} (${q.paidVotingCount}/${q.votingCount})</td></tr>`;
+          const dateVal = d.date || d.submittedAt || "—";
+          return `<tr><td>${U.esc(U.wName(d.wilaya))}</td><td><b>${U.esc(d.assocName)}</b></td><td>${U.esc(U.gaType(d.type))}</td><td>${U.esc(dateVal)} — ${U.esc(d.place || "—")}</td><td>${U.esc(d.repName || "—")}</td><td>${q.quorumRequired} (${q.paidVotingCount}/${q.votingCount})</td></tr>`;
         })
       );
     } else if (cardKey === "pending_pv") {
@@ -104,7 +105,7 @@ window.AT_PAGES = (() => {
       title = `المحاضر بانتظار تدقيق المفتشية (${list.length})`;
       tableHtml = window.UI.table(
         ["الولاية", "الجمعية", "النوع", "الحضور / النصاب", "المكان"],
-        list.map(r => `<tr><td>${U.esc(U.wName(r.wilaya))}</td><td><b>${U.esc(r.assocName)}</b></td><td>${U.esc(U.gaType(r.type))}</td><td>${U.esc(r.presentCount || "—")} / ${U.esc(r.quorumRequired || "—")}</td><td>${U.esc(r.place || "—")}</td></tr>`)
+        list.map(r => `<tr><td>${U.esc(U.wName(r.wilaya))}</td><td><b>${U.esc(r.assocName)}</b></td><td>${U.esc(U.gaType(r.type))}</td><td>${U.esc(r.presentCount ?? "—")} / ${U.esc(r.quorumRequired ?? "—")}</td><td>${U.esc(r.place || "—")}</td></tr>`)
       );
     } else if (cardKey === "archived_pv") {
       const list = sortByW(Arc);
@@ -164,7 +165,7 @@ window.AT_PAGES = (() => {
       const eventsInWeek = [];
       for (let d = start; d <= end; d++) {
         const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        dossiers.filter(x => x.submittedAt === dateStr).forEach(ev => eventsInWeek.push({ dateStr, ev }));
+        dossiers.filter(x => (x.date || x.submittedAt) === dateStr).forEach(ev => eventsInWeek.push({ dateStr, ev }));
       }
       weeks.push({ start, end, eventsInWeek });
     }
@@ -209,7 +210,7 @@ window.AT_PAGES = (() => {
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      const evs = dossiers.filter(x => x.submittedAt === dateStr);
+      const evs = dossiers.filter(x => (x.date || x.submittedAt) === dateStr);
       const evHtml = evs.map(x => {
         const clickFn = canResched && x.status !== "HELD" && x.status !== "ARCHIVED"
           ? `AT_FLOWS.rescheduleGA('${U.esc(x.id)}')`
@@ -440,11 +441,13 @@ window.AT_PAGES = (() => {
     },
 
     assemblies() {
-      const list = window.App.vis(window.state.dossiers).filter(d => !["ARCHIVED", "CANCELED"].includes(d.status));
+      const allVis = window.App.vis(window.state.dossiers);
+      const list = allVis.filter(d => !["ARCHIVED", "CANCELED"].includes(d.status));
       const rows = list.map(d => {
         const [sl, sc] = U.gaStatus(d.status);
         const q = S.calculateQuorum(d);
         const ageLocked = S.hasPendingAgeAppeal(d.assocId, d.id);
+        const dateVal = d.date || d.submittedAt || "—";
         return `<tr>
           <td>
             <b>${U.esc(d.assocName)}</b>
@@ -453,7 +456,7 @@ window.AT_PAGES = (() => {
           </td>
           <td>${U.esc(U.gaType(d.type))}</td>
           <td>${U.badge(sl, sc)}</td>
-          <td>${U.esc(d.submittedAt)} ${U.esc(d.time || "")}</td>
+          <td>${U.esc(dateVal)} ${U.esc(d.time || "")}</td>
           <td class="small">النصاب: <b>${q.quorumRequired}</b> (${q.paidVotingCount}/${q.votingCount})</td>
           <td>${U.esc(d.place || "—")}</td>
           <td><div class="row-actions">
@@ -462,10 +465,19 @@ window.AT_PAGES = (() => {
         </tr>`;
       });
 
-      const headerActions = P.hasPerm("ga.request") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.requestGA()"><i class="fas fa-plus"></i> طلب جمعية عامة</button>` : "";
+      const headerActions = `
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm ${assembliesViewMode === "table" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('table')"><i class="fas fa-table"></i> جدول</button>
+          <button type="button" class="btn btn-sm ${assembliesViewMode === "calendar" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('calendar')"><i class="fas fa-calendar-days"></i> تقويم</button>
+          ${P.hasPerm("ga.request") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.requestGA()"><i class="fas fa-plus"></i> طلب جمعية عامة</button>` : ""}
+        </div>
+      `;
 
-      return window.UI.head("الجمعيات العامة", `${window.App.scopeLabel()} — النصاب والجلسات والمحاضر`, headerActions)
-        + `<div class="panel">${window.UI.table(["الجمعية", "النوع", "الحالة", "الموعد", "النصاب", "المكان", "إجراءات"], rows)}</div>`;
+      const bodyHtml = assembliesViewMode === "calendar"
+        ? `<div class="panel" id="assembliesPanelRegion">${renderCalendar(allVis)}</div>`
+        : `<div class="panel" id="assembliesPanelRegion">${window.UI.table(["الجمعية", "النوع", "الحالة", "الموعد", "النصاب", "المكان", "إجراءات"], rows)}</div>`;
+
+      return window.UI.head("الجمعيات العامة", `${window.App.scopeLabel()} — النصاب والجلسات والمحاضر`, headerActions) + bodyHtml;
     },
 
     candidacies() {
@@ -552,11 +564,16 @@ window.AT_PAGES = (() => {
 
       const pr = pend.map(r => {
         const ageLocked = r.documentKind !== "NO_QUORUM" && S.hasPendingAgeAppeal(r.assocId, r.dossierId);
+        const fromApp = r.source === "APP";
         return `<tr>
-          <td><b>${U.esc(r.assocName)}</b></td>
+          <td>
+            <b>${U.esc(r.assocName)}</b>
+            ${fromApp ? " " + U.badge("وارد من التطبيق", "info") : ""}
+            ${r.directorName ? `<div class="small muted">الممثل: ${U.esc(r.directorName)}</div>` : ""}
+          </td>
           <td>${r.documentKind === "NO_QUORUM" ? "محضر عدم اكتمال النصاب" : U.esc(U.gaType(r.type))}</td>
           <td>${U.esc(r.place || "—")}</td>
-          <td>${U.esc(r.presentCount || "—")} / ${U.esc(r.quorumRequired || "—")}</td>
+          <td>${U.esc(r.presentCount ?? "—")} / ${U.esc(r.quorumRequired ?? "—")}</td>
           <td>${ageLocked ? U.badge("مقفل (طعن معلق)", "danger") : U.badge(r.documentKind === "NO_QUORUM" ? "محضر عدم نصاب" : "جاهز لتدقيق الوثائق الست", "warn")}</td>
           <td><div class="row-actions">
             ${canAcc ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.openInspectionWorkbench('${U.esc(r.id)}')"><i class="fas fa-clipboard-check"></i> ${r.documentKind === "NO_QUORUM" ? "تدقيق محضر عدم النصاب" : "تدقيق واعتماد (6 وثائق)"}</button>` : U.badge("بانتظار المفتشية", "gray")}

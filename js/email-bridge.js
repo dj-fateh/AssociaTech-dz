@@ -111,6 +111,18 @@ window.AT_MAIL = (() => {
     } catch { return null; }
   }
 
+  async function idbDelete(k) {
+    try {
+      const d = await idb();
+      await new Promise((res, rej) => {
+        const tx = d.transaction("f", "readwrite");
+        tx.objectStore("f").delete(k);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+  }
+
   const toB64 = blob => new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).split(",")[1]);
@@ -382,6 +394,7 @@ window.AT_MAIL = (() => {
     if (!window.AT_PERMS.hasPerm("files.manage")) return window.UI.toast("غير مخوّل لحذف الملفات.", "err");
     if (!confirm("حذف الملف من سجل المنصة؟")) return;
     window.state.files = window.state.files.filter(f => f.id !== id);
+    await idbDelete(id);
     window.AT_STATE?.dequeueSyncOp?.(`FILE:${id}`);
     window.AT_STATE.logAudit("حذف ملف من المنصة", id);
     await window.AT_STATE.saveState({ files: true, audit: true });
