@@ -1,7 +1,7 @@
-/* ===================== محرك المزامنة السحابية Firebase Firestore (مقيّد بالولاية + حل التعارضات) ===================== */
+/* ===================== محرك المزامنة السحابية Firebase Realtime Database (مقيّد بالولاية + حل التعارضات) ===================== */
 window.AT_SYNC = (() => {
   const U = window.AT_UTILS;
-  const COLS = window.AT_CONFIG.collections;
+  const ROOT = "associatech_dz_rtdb";
 
   const inFlightOps = new Set();
   const seenDocMeta = new Map(); // docKey -> { updatedAt, rev }
@@ -15,11 +15,20 @@ window.AT_SYNC = (() => {
     if (window.AT_STATE?.sanitizeForFirestore) {
       return window.AT_STATE.sanitizeForFirestore(obj);
     }
-    const clean = {};
-    for (const [k, v] of Object.entries(obj || {})) {
-      if (v !== undefined) clean[k] = v === null ? null : v;
+    if (Array.isArray(obj)) return obj.map(sanitizeDoc);
+    if (obj && typeof obj === "object") {
+      const clean = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (v !== undefined) clean[k] = sanitizeDoc(v);
+      }
+      return clean;
     }
-    return clean;
+    return obj === undefined ? null : obj;
+  }
+
+  function rtdbPath(...parts) {
+    const clean = parts.filter(Boolean).map(p => String(p).replace(/^\/+|\/+$/g, ""));
+    return [ROOT, ...clean].join("/");
   }
 
   function getLastSyncTime() {
@@ -35,12 +44,6 @@ window.AT_SYNC = (() => {
     if (!u) return { preLogin: true, isNat: false, wilaya: "00" };
     const isNat = window.AT_CONST.NATIONAL_ROLES.includes(u.role);
     return { preLogin: false, isNat, wilaya: u.wilaya || "00" };
-  }
-
-  function scopedCollectionQuery(colName, wilaya) {
-    const colRef = window.FB.collection(window.FB.db, colName);
-    if (!wilaya || wilaya === "00" || typeof window.FB.query !== "function") return colRef;
-    return window.FB.query(colRef, window.FB.where("wilaya", "==", wilaya));
   }
 
   function setCloud(ok, label = "") {
@@ -69,8 +72,8 @@ window.AT_SYNC = (() => {
       el.textContent = `🟡 جلسة محلية (${dirtyCount} بانتظار المزامنة)`;
     } else {
       el.textContent = mode === "realtime"
-        ? "🟢 متزامن لحظياً"
-        : "🟢 متزامن (وضع الجلسة)";
+        ? "🟢 متزامن لحظياً (RTDB)"
+        : "🟢 متزامن (وضع الجلسة - RTDB)";
     }
   }
 
@@ -78,13 +81,13 @@ window.AT_SYNC = (() => {
     const clubsByWilaya = {};
     const heldByWilaya = {};
     (window.state.associations || []).forEach(a => {
-      clubsByWilaya[a.wilaya] = (clubsByWilaya[a.wilaya] || 0) + 1;
+      if (a?.wilaya) clubsByWilaya[a.wilaya] = (clubsByWilaya[a.wilaya] || 0) + 1;
     });
     (window.state.archive || []).forEach(r => {
-      heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
+      if (r?.wilaya) heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
     });
     (window.state.results || []).filter(r => r.accredited).forEach(r => {
-      if (!window.state.archive.some(arc => arc.pvId === r.id)) {
+      if (r?.wilaya && !window.state.archive.some(arc => arc.pvId === r.id)) {
         heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
       }
     });
@@ -125,12 +128,21 @@ window.AT_SYNC = (() => {
   }
 
   async function flushSessionChanges(forceAll = false) {
-    if (!window.FB) {
+    const rt = window.FB_RTDB;
+    if (!rt?.db) {
       setCloud(false);
       return false;
     }
+
+    // تنظيف أي مهام Firestore قديمة عالقة في الطابور
+    if (Array.isArray(window.state?.syncQueue)) {
+      window.state.syncQueue = window.state.syncQueue.filter(op => op?.kind !== "FIRESTORE_BATCH");
+    }
+    window.AT_STATE?.dequeueSyncOp?.("FIRESTORE_FLUSH");
+
     const dirty = window.state.sessionDirty || window.AT_STATE.emptyDirty();
     if (!forceAll && Number(dirty.count || 0) === 0) {
+      window.AT_STATE.dequeueSyncOp("RTDB_FLUSH");
       setCloud(true);
       return true;
     }
@@ -139,10 +151,10 @@ window.AT_SYNC = (() => {
     inFlightOps.add(opId);
 
     try {
-      const batch = window.FB.writeBatch(window.FB.db);
       const nowIso = new Date().toISOString();
       const myDevice = U.getDeviceId();
       const nextRev = Number(window.state.meta?.rev || 0) + 1;
+      const updates = {};
 
       window.state.meta = sanitizeDoc({
         schemaVersion: window.AT_STATE.SCHEMA_VERSION,
@@ -152,7 +164,7 @@ window.AT_SYNC = (() => {
         actor: window.currentUser?.username || "system"
       });
 
-      // 1) الجمعيات المتأثرة + المحذوفة
+      // 1) الجمعيات المتأثرة + المحذوفة + فهرس الملفات
       const affectedClubIds = forceAll
         ? window.state.associations.map(a => a.id)
         : Array.from(new Set([
@@ -164,13 +176,12 @@ window.AT_SYNC = (() => {
       const existingClubIds = new Set(window.state.associations.map(a => a.id));
       affectedClubIds.forEach(cid => {
         const club = window.state.associations.find(a => a.id === cid);
-        const clubRef = window.FB.doc(window.FB.db, COLS.clubs, cid);
         const docKey = `club:${cid}`;
         seenDocMeta.set(docKey, { updatedAt: nowIso, rev: nextRev });
 
         if (!club || !existingClubIds.has(cid)) {
           const wFallback = window.currentUser?.wilaya || (dirty.wilayas && dirty.wilayas[0]) || "00";
-          batch.set(clubRef, sanitizeDoc({
+          updates[rtdbPath("clubs", cid)] = sanitizeDoc({
             clubId: cid,
             wilaya: wFallback,
             deleted: true,
@@ -178,7 +189,7 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          }));
+          });
           return;
         }
 
@@ -187,10 +198,11 @@ window.AT_SYNC = (() => {
         const clubAppeals = window.state.appeals.filter(p => p.assocId === cid);
         const clubResults = window.state.results.filter(r => r.assocId === cid);
 
-        batch.set(clubRef, sanitizeDoc({
+        updates[rtdbPath("clubs", cid)] = sanitizeDoc({
           clubId: club.id,
           wilaya: club.wilaya || "00",
           status: club.status || "نشطة",
+          deleted: false,
           club,
           dossiers: clubDossiers,
           candidates: clubCandidates,
@@ -200,12 +212,11 @@ window.AT_SYNC = (() => {
           rev: nextRev,
           originDevice: myDevice,
           opId
-        }));
+        });
 
         clubDossiers.forEach(d => {
           if (!d?.id) return;
-          const dRef = window.FB.doc(window.FB.db, COLS.dossiers, d.id);
-          batch.set(dRef, sanitizeDoc({
+          updates[rtdbPath("dossiers", d.id)] = sanitizeDoc({
             dossierId: d.id,
             assocId: d.assocId || "",
             wilaya: d.wilaya || club.wilaya || "00",
@@ -213,20 +224,22 @@ window.AT_SYNC = (() => {
             type: d.type || "AGO",
             submittedAt: d.submittedAt || "",
             updatedAt: nowIso
-          }), { merge: true });
+          });
         });
       });
 
       // 2) الحوكمة والإعدادات ومصفوفة الصلاحيات
       if (forceAll || dirty.governance || (dirty.wilayas || []).length) {
-        const scopeWilayas = forceAll ? ["00"] : (dirty.wilayas?.length ? dirty.wilayas : [window.currentUser?.wilaya || "00"]);
+        const scopeWilayas = forceAll
+          ? ["00"]
+          : (dirty.wilayas?.length ? dirty.wilayas : [window.currentUser?.wilaya || "00"]);
+
         scopeWilayas.forEach(w => {
           const isNatScope = !w || w === "00";
           const govDocId = isNatScope ? "national_summary" : `wilaya_${w}`;
-          const govRef = window.FB.doc(window.FB.db, COLS.governance, govDocId);
           seenDocMeta.set(`gov:${govDocId}`, { updatedAt: nowIso, rev: nextRev });
 
-          batch.set(govRef, sanitizeDoc({
+          updates[rtdbPath("governance", govDocId)] = sanitizeDoc({
             scope: govDocId,
             wilaya: w || "00",
             accounts: isNatScope ? window.state.accounts : window.state.accounts.filter(a => a.wilaya === w),
@@ -240,18 +253,17 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          }), { merge: true });
+          });
         });
       }
 
-      // 3) الملفات الوصفية فقط (تجريد dataBase64 قبل الرفع إلى Firestore)
+      // 3) الملفات الوصفية فقط (تجريد dataBase64 قبل الرفع)
       if (forceAll || dirty.files) {
         (window.state.files || []).slice(0, 80).forEach(f => {
           if (!f?.id) return;
-          const fRef = window.FB.doc(window.FB.db, COLS.files, f.id);
           const { dataBase64, ...cleanMeta } = f;
           seenDocMeta.set(`file:${f.id}`, { updatedAt: nowIso, rev: nextRev });
-          batch.set(fRef, sanitizeDoc({
+          updates[rtdbPath("files", f.id)] = sanitizeDoc({
             fileId: f.id,
             wilaya: f.wilaya || "00",
             assocId: f.assocId || "",
@@ -261,7 +273,7 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          }), { merge: true });
+          });
         });
       }
 
@@ -269,9 +281,14 @@ window.AT_SYNC = (() => {
       if (forceAll || dirty.archive) {
         (window.state.archive || []).slice(0, 120).forEach(arc => {
           if (!arc?.id) return;
-          const aRef = window.FB.doc(window.FB.db, COLS.archive, arc.id);
           seenDocMeta.set(`arc:${arc.id}`, { updatedAt: nowIso, rev: nextRev });
-          batch.set(aRef, sanitizeDoc({ ...arc, updatedAt: nowIso }), { merge: true });
+          updates[rtdbPath("archive", arc.id)] = sanitizeDoc({
+            ...arc,
+            updatedAt: nowIso,
+            rev: nextRev,
+            originDevice: myDevice,
+            opId
+          });
         });
       }
 
@@ -279,24 +296,27 @@ window.AT_SYNC = (() => {
       if (forceAll || dirty.audit) {
         const w = window.currentUser?.wilaya || "00";
         const ym = new Date().toISOString().slice(0, 7).replace("-", "");
-        const logRef = window.FB.doc(window.FB.db, COLS.audit, `logs_${w}_${ym}`);
-        batch.set(logRef, sanitizeDoc({
+        updates[rtdbPath("audit", `logs_${w}_${ym}`)] = sanitizeDoc({
           wilaya: w,
           logs: (window.state.auditLogs || []).filter(l => w === "00" || l.wilaya === w).slice(0, 60),
           updatedAt: nowIso
-        }), { merge: true });
+        });
       }
 
       // 6) ملخص المنصة الخفيف
-      batch.set(window.FB.stateRef, sanitizeDoc({
-        summary: buildPlatformSummary(),
+      const summaryData = buildPlatformSummary();
+      updates[rtdbPath("summary")] = summaryData;
+      updates[rtdbPath("stateMeta")] = sanitizeDoc({
+        summary: summaryData,
         rev: nextRev,
         updatedAt: nowIso
-      }), { merge: true });
+      });
 
-      await batch.commit();
+      await rt.update(rt.ref(rt.db), updates);
+
       window.state.sessionDirty = window.AT_STATE.emptyDirty();
       window.AT_STATE.dequeueSyncOp("FIRESTORE_FLUSH");
+      window.AT_STATE.dequeueSyncOp("RTDB_FLUSH");
       window.AT_STATE.persistLocal();
       lastSyncTime = new Date().toLocaleTimeString("fr-DZ");
       lastSyncError = "";
@@ -304,12 +324,12 @@ window.AT_SYNC = (() => {
       window.AT_STATE.emit("sync:status", { ok: true, lastSyncTime });
       return true;
     } catch (err) {
-      lastSyncError = err?.message || "تعذّر الحفظ في Firestore";
-      console.warn("تعذرت المزامنة السحابية:", err);
+      lastSyncError = err?.message || "تعذّر الحفظ في Realtime Database";
+      console.warn("تعذرت المزامنة مع Realtime Database:", err);
       window.AT_STATE.enqueueSyncOp({
-        id: "FIRESTORE_FLUSH",
-        kind: "FIRESTORE_BATCH",
-        label: `دفعة تعديلات سحابية (${dirty.count || 1})`,
+        id: "RTDB_FLUSH",
+        kind: "RTDB_BATCH",
+        label: `دفعة تعديلات RTDB (${dirty.count || 1})`,
         lastError: lastSyncError
       });
       setCloud(false);
@@ -320,8 +340,8 @@ window.AT_SYNC = (() => {
     }
   }
 
-  function mergeClubSnapshot(clubsSnap) {
-    if (!clubsSnap || clubsSnap.empty) return false;
+  function mergeClubMap(clubsObj, scope) {
+    if (!clubsObj || typeof clubsObj !== "object") return false;
     let changed = false;
     const clubMap = new Map(window.state.associations.map(a => [a.id, a]));
     const dossierMap = new Map(window.state.dossiers.map(d => [d.id, d]));
@@ -330,10 +350,12 @@ window.AT_SYNC = (() => {
     const resMap = new Map(window.state.results.map(r => [r.id, r]));
     const deletedIds = new Set();
 
-    clubsSnap.forEach(docSnap => {
-      if (docSnap.metadata?.hasPendingWrites) return;
-      const data = docSnap.data();
-      const docKey = `club:${data?.clubId || docSnap.id}`;
+    Object.entries(clubsObj).forEach(([key, data]) => {
+      if (!data || typeof data !== "object") return;
+      const w = data.wilaya || data.club?.wilaya || "00";
+      if (!scope.isNat && scope.wilaya !== "00" && w !== scope.wilaya) return;
+
+      const docKey = `club:${data.clubId || key}`;
       if (!shouldAcceptDoc(docKey, data)) return;
 
       changed = true;
@@ -363,23 +385,24 @@ window.AT_SYNC = (() => {
     return true;
   }
 
-  function mergeGovDocs(docSnapshots) {
+  function mergeGovMap(govObj, filterIds = null) {
+    if (!govObj || typeof govObj !== "object") return false;
     let changed = false;
     const repMap = new Map(window.state.representatives.map(r => [r.id, r]));
     const accMap = new Map(window.state.accounts.map(a => [a.username, a]));
     const entMap = new Map(window.state.entities.map(e => [e.id, e]));
     const nMap = new Map(window.state.notifications.map(n => [n.id, n]));
 
-    docSnapshots.forEach(docSnap => {
-      if (!docSnap || !docSnap.exists?.() || docSnap.metadata?.hasPendingWrites) return;
-      const g = docSnap.data();
-      if (!shouldAcceptDoc(`gov:${docSnap.id}`, g)) return;
+    Object.entries(govObj).forEach(([id, g]) => {
+      if (Array.isArray(filterIds) && !filterIds.includes(id)) return;
+      if (!g || typeof g !== "object") return;
+      if (!shouldAcceptDoc(`gov:${id}`, g)) return;
       changed = true;
       if (Array.isArray(g.accounts)) g.accounts.forEach(a => a?.username && accMap.set(a.username, a));
       if (Array.isArray(g.entities)) g.entities.forEach(e => e?.id && entMap.set(e.id, e));
       if (Array.isArray(g.representatives)) g.representatives.forEach(r => r?.id && repMap.set(r.id, r));
       if (Array.isArray(g.notifications)) g.notifications.forEach(n => n?.id && nMap.set(n.id, n));
-      if (g.scope === "national_summary") {
+      if (g.scope === "national_summary" || id === "national_summary") {
         if (g.settings) window.state.settings = { ...window.state.settings, ...g.settings };
         if (g.permissions) window.state.permissions = { ...window.state.permissions, ...g.permissions };
       }
@@ -409,15 +432,16 @@ window.AT_SYNC = (() => {
     return true;
   }
 
-  function mergeFilesSnapshot(filesSnap) {
-    if (!filesSnap || filesSnap.empty) return false;
+  function mergeFilesMap(filesObj, scope) {
+    if (!filesObj || typeof filesObj !== "object") return false;
     let changed = false;
     const fMap = new Map(window.state.files.map(f => [f.id, f]));
-    filesSnap.forEach(docSnap => {
-      if (docSnap.metadata?.hasPendingWrites) return;
-      const fd = docSnap.data();
-      const fid = fd?.fileId || fd?.file?.id || docSnap.id;
-      if (!shouldAcceptDoc(`file:${docSnap.id}`, fd)) return;
+    Object.entries(filesObj).forEach(([key, fd]) => {
+      if (!fd || typeof fd !== "object") return;
+      const w = fd.wilaya || fd.file?.wilaya || "00";
+      if (!scope.isNat && scope.wilaya !== "00" && w !== scope.wilaya) return;
+      if (!shouldAcceptDoc(`file:${key}`, fd)) return;
+      const fid = fd.fileId || fd.file?.id || key;
       if (fd.deleted) {
         if (fMap.delete(fid)) changed = true;
         return;
@@ -434,15 +458,17 @@ window.AT_SYNC = (() => {
     return changed;
   }
 
-  function mergeArchiveSnapshot(archiveSnap) {
-    if (!archiveSnap || archiveSnap.empty) return false;
+  function mergeArchiveMap(arcObj, scope) {
+    if (!arcObj || typeof arcObj !== "object") return false;
     let changed = false;
     const arcMap = new Map((window.state.archive || []).map(x => [x.id, x]));
-    archiveSnap.forEach(docSnap => {
-      if (docSnap.metadata?.hasPendingWrites) return;
-      const ad = docSnap.data();
-      if (ad?.id && shouldAcceptDoc(`arc:${ad.id}`, ad)) {
-        arcMap.set(ad.id, ad);
+    Object.entries(arcObj).forEach(([key, ad]) => {
+      if (!ad || typeof ad !== "object") return;
+      const w = ad.wilaya || "00";
+      if (!scope.isNat && scope.wilaya !== "00" && w !== scope.wilaya) return;
+      const id = ad.id || key;
+      if (id && shouldAcceptDoc(`arc:${id}`, ad)) {
+        arcMap.set(id, { ...ad, id });
         changed = true;
       }
     });
@@ -450,20 +476,23 @@ window.AT_SYNC = (() => {
     return changed;
   }
 
-  function mergeFieldReports(reportsSnap) {
-    if (!reportsSnap || reportsSnap.empty) return false;
+  function mergeFieldReportsMap(reportsObj, scope) {
+    if (!reportsObj || typeof reportsObj !== "object") return false;
     let changed = false;
     const results = new Map(window.state.results.map(r => [r.id, r]));
     const dossiers = new Map(window.state.dossiers.map(d => [d.id, d]));
     const fieldReportsMap = new Map((window.state.fieldReports || []).map(r => [r.id, r]));
 
-    reportsSnap.forEach(docSnap => {
-      if (docSnap.metadata?.hasPendingWrites) return;
-      const report = docSnap.data();
-      if (!report?.id || !report.assocId || !shouldAcceptDoc(`field-report:${docSnap.id}`, report)) return;
+    Object.entries(reportsObj).forEach(([key, report]) => {
+      if (!report || typeof report !== "object") return;
+      const w = report.wilaya || "00";
+      if (!scope.isNat && scope.wilaya !== "00" && w !== scope.wilaya) return;
+      const id = report.id || key;
+      if (!id || !report.assocId || !shouldAcceptDoc(`field-report:${id}`, report)) return;
 
-      fieldReportsMap.set(report.id, {
+      fieldReportsMap.set(id, {
         ...report,
+        id,
         source: "APP",
         accredited: false,
         documentKind: report.documentKind || (report.isCancelledForQuorum ? "NO_QUORUM" : "PV"),
@@ -473,10 +502,11 @@ window.AT_SYNC = (() => {
         updatedAt: report.updatedAt || report.submittedAt
       });
 
-      const existing = results.get(report.id);
+      const existing = results.get(id);
       if (!existing || !existing.accredited) {
-        results.set(report.id, {
+        results.set(id, {
           ...report,
+          id,
           source: "APP",
           accredited: false,
           documentKind: report.documentKind || (report.isCancelledForQuorum ? "NO_QUORUM" : "PV"),
@@ -507,14 +537,15 @@ window.AT_SYNC = (() => {
   }
 
   async function pullFromCloudOnStartup() {
-    if (!window.FB) {
+    const rt = window.FB_RTDB;
+    if (!rt?.db) {
       setCloud(false);
       return false;
     }
 
     const scope = getActiveScope();
     isSyncing = true;
-    setCloud(true, "🔄 جارٍ المزامنة مع السحابة...");
+    setCloud(true, "🔄 جارٍ المزامنة مع RTDB...");
     window.AT_STATE.emit("sync:loading", true);
 
     try {
@@ -522,49 +553,55 @@ window.AT_SYNC = (() => {
         await flushSessionChanges(false);
       }
 
-      const stateSnap = await window.FB.getDoc(window.FB.stateRef);
-      if (stateSnap.exists() && stateSnap.data()?.summary) {
-        const sum = stateSnap.data().summary;
-        window.state.cloudSummary = sum;
-        if (sum.rev) window.state.meta.rev = Math.max(Number(window.state.meta.rev || 1), Number(sum.rev));
-        if (sum.settings) window.state.settings = { ...window.state.settings, ...sum.settings };
+      const sumSnap = await rt.get(rt.ref(rt.db, rtdbPath("summary")));
+      if (sumSnap.exists()) {
+        const sum = sumSnap.val();
+        if (sum && typeof sum === "object") {
+          window.state.cloudSummary = sum;
+          if (sum.rev) window.state.meta.rev = Math.max(Number(window.state.meta.rev || 1), Number(sum.rev));
+          if (sum.settings) window.state.settings = { ...window.state.settings, ...sum.settings };
+        }
       }
 
       if (scope.preLogin) {
-        const govSnap = await window.FB.getDocs(window.FB.collection(window.FB.db, COLS.governance));
-        mergeGovDocs(govSnap.docs || []);
-        if (!stateSnap.exists() && govSnap.empty) {
+        const govSnap = await rt.get(rt.ref(rt.db, rtdbPath("governance")));
+        const hasGov = govSnap.exists();
+        if (hasGov) mergeGovMap(govSnap.val());
+        if (!sumSnap.exists() && !hasGov) {
           await flushSessionChanges(true);
         }
       } else if (scope.isNat) {
         const [clubsSnap, govSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.clubs)),
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.governance)),
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.files)),
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.archive)),
-          window.FB.getDocs(window.FB.collection(window.FB.db, COLS.fieldReports))
+          rt.get(rt.ref(rt.db, rtdbPath("clubs"))),
+          rt.get(rt.ref(rt.db, rtdbPath("governance"))),
+          rt.get(rt.ref(rt.db, rtdbPath("files"))),
+          rt.get(rt.ref(rt.db, rtdbPath("archive"))),
+          rt.get(rt.ref(rt.db, rtdbPath("fieldReports")))
         ]);
-        mergeClubSnapshot(clubsSnap);
-        mergeGovDocs(govSnap.docs || []);
-        mergeFilesSnapshot(filesSnap);
-        mergeArchiveSnapshot(archiveSnap);
-        mergeFieldReports(reportsSnap);
+        if (clubsSnap.exists()) mergeClubMap(clubsSnap.val(), scope);
+        if (govSnap.exists()) mergeGovMap(govSnap.val());
+        if (filesSnap.exists()) mergeFilesMap(filesSnap.val(), scope);
+        if (archiveSnap.exists()) mergeArchiveMap(archiveSnap.val(), scope);
+        if (reportsSnap.exists()) mergeFieldReportsMap(reportsSnap.val(), scope);
         nationalLoaded = true;
       } else {
         const w = scope.wilaya;
         const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          window.FB.getDocs(scopedCollectionQuery(COLS.clubs, w)),
-          window.FB.getDoc(window.FB.doc(window.FB.db, COLS.governance, "national_summary")),
-          window.FB.getDoc(window.FB.doc(window.FB.db, COLS.governance, `wilaya_${w}`)),
-          window.FB.getDocs(scopedCollectionQuery(COLS.files, w)),
-          window.FB.getDocs(scopedCollectionQuery(COLS.archive, w)),
-          window.FB.getDocs(scopedCollectionQuery(COLS.fieldReports, w))
+          rt.get(rt.ref(rt.db, rtdbPath("clubs"))),
+          rt.get(rt.ref(rt.db, rtdbPath("governance", "national_summary"))),
+          rt.get(rt.ref(rt.db, rtdbPath("governance", `wilaya_${w}`))),
+          rt.get(rt.ref(rt.db, rtdbPath("files"))),
+          rt.get(rt.ref(rt.db, rtdbPath("archive"))),
+          rt.get(rt.ref(rt.db, rtdbPath("fieldReports")))
         ]);
-        mergeClubSnapshot(clubsSnap);
-        mergeGovDocs([natGovSnap, wGovSnap]);
-        mergeFilesSnapshot(filesSnap);
-        mergeArchiveSnapshot(archiveSnap);
-        mergeFieldReports(reportsSnap);
+        if (clubsSnap.exists()) mergeClubMap(clubsSnap.val(), scope);
+        const govBundle = {};
+        if (natGovSnap.exists()) govBundle["national_summary"] = natGovSnap.val();
+        if (wGovSnap.exists()) govBundle[`wilaya_${w}`] = wGovSnap.val();
+        if (Object.keys(govBundle).length) mergeGovMap(govBundle);
+        if (filesSnap.exists()) mergeFilesMap(filesSnap.val(), scope);
+        if (archiveSnap.exists()) mergeArchiveMap(archiveSnap.val(), scope);
+        if (reportsSnap.exists()) mergeFieldReportsMap(reportsSnap.val(), scope);
       }
 
       window.AT_STATE.persistLocal();
@@ -576,8 +613,8 @@ window.AT_SYNC = (() => {
       window.AT_STATE.emit("state:changed", { source: "remote" });
       return true;
     } catch (e) {
-      lastSyncError = e?.message || "فشلت المزامنة الأولية";
-      console.warn("فشلت المزامنة الأولية:", e);
+      lastSyncError = e?.message || "فشلت المزامنة الأولية مع RTDB";
+      console.warn("فشلت المزامنة الأولية مع RTDB:", e);
       isSyncing = false;
       setCloud(false);
       window.AT_STATE.emit("sync:loading", false);
@@ -586,14 +623,16 @@ window.AT_SYNC = (() => {
   }
 
   async function loadNationalOverviewData() {
-    if (!window.FB || nationalLoaded) return false;
+    const rt = window.FB_RTDB;
+    if (!rt?.db || nationalLoaded) return false;
     try {
       const [clubsSnap, archiveSnap] = await Promise.all([
-        window.FB.getDocs(window.FB.collection(window.FB.db, COLS.clubs)),
-        window.FB.getDocs(window.FB.collection(window.FB.db, COLS.archive))
+        rt.get(rt.ref(rt.db, rtdbPath("clubs"))),
+        rt.get(rt.ref(rt.db, rtdbPath("archive")))
       ]);
-      mergeClubSnapshot(clubsSnap);
-      mergeArchiveSnapshot(archiveSnap);
+      const scope = { preLogin: false, isNat: true, wilaya: "00" };
+      if (clubsSnap.exists()) mergeClubMap(clubsSnap.val(), scope);
+      if (archiveSnap.exists()) mergeArchiveMap(archiveSnap.val(), scope);
       nationalLoaded = true;
       window.AT_STATE.persistLocal();
       window.AT_STATE.emit("state:changed", { source: "remote" });
@@ -611,7 +650,8 @@ window.AT_SYNC = (() => {
 
   function attachRealtimeListeners() {
     stopListeners();
-    if (!window.FB) return;
+    const rt = window.FB_RTDB;
+    if (!rt?.db) return;
     const mode = window.AT_PERMS.getSettings().syncMode || "realtime";
     if (mode !== "realtime") return;
 
@@ -627,59 +667,47 @@ window.AT_SYNC = (() => {
 
     try {
       unsubscribers.push(
-        window.FB.onSnapshot(window.FB.stateRef, snap => {
-          if (!snap.exists() || snap.metadata?.hasPendingWrites) return;
-          const sum = snap.data()?.summary;
+        rt.onValue(rt.ref(rt.db, rtdbPath("summary")), snap => {
+          if (!snap.exists()) return;
+          const sum = snap.val();
           if (!sum || sum.originDevice === U.getDeviceId()) return;
           window.state.cloudSummary = sum;
           if (sum.settings) window.state.settings = { ...window.state.settings, ...sum.settings };
           onRemoteChange();
+        }),
+        rt.onValue(rt.ref(rt.db, rtdbPath("clubs")), snap => {
+          if (snap.exists() && mergeClubMap(snap.val(), scope)) onRemoteChange();
+        }),
+        rt.onValue(rt.ref(rt.db, rtdbPath("files")), snap => {
+          if (snap.exists() && mergeFilesMap(snap.val(), scope)) onRemoteChange();
+        }),
+        rt.onValue(rt.ref(rt.db, rtdbPath("archive")), snap => {
+          if (snap.exists() && mergeArchiveMap(snap.val(), scope)) onRemoteChange();
+        }),
+        rt.onValue(rt.ref(rt.db, rtdbPath("fieldReports")), snap => {
+          if (snap.exists() && mergeFieldReportsMap(snap.val(), scope)) onRemoteChange();
         })
       );
 
       if (scope.isNat) {
         unsubscribers.push(
-          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.clubs), snap => {
-            if (mergeClubSnapshot(snap)) onRemoteChange();
-          }),
-          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.governance), snap => {
-            if (mergeGovDocs(snap.docs || [])) onRemoteChange();
-          }),
-          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.files), snap => {
-            if (mergeFilesSnapshot(snap)) onRemoteChange();
-          }),
-          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.archive), snap => {
-            if (mergeArchiveSnapshot(snap)) onRemoteChange();
-          }),
-          window.FB.onSnapshot(window.FB.collection(window.FB.db, COLS.fieldReports), snap => {
-            if (mergeFieldReports(snap)) onRemoteChange();
+          rt.onValue(rt.ref(rt.db, rtdbPath("governance")), snap => {
+            if (snap.exists() && mergeGovMap(snap.val())) onRemoteChange();
           })
         );
       } else {
         const w = scope.wilaya;
         unsubscribers.push(
-          window.FB.onSnapshot(scopedCollectionQuery(COLS.clubs, w), snap => {
-            if (mergeClubSnapshot(snap)) onRemoteChange();
+          rt.onValue(rt.ref(rt.db, rtdbPath("governance", "national_summary")), snap => {
+            if (snap.exists() && mergeGovMap({ national_summary: snap.val() }, ["national_summary"])) onRemoteChange();
           }),
-          window.FB.onSnapshot(window.FB.doc(window.FB.db, COLS.governance, "national_summary"), snap => {
-            if (mergeGovDocs([snap])) onRemoteChange();
-          }),
-          window.FB.onSnapshot(window.FB.doc(window.FB.db, COLS.governance, `wilaya_${w}`), snap => {
-            if (mergeGovDocs([snap])) onRemoteChange();
-          }),
-          window.FB.onSnapshot(scopedCollectionQuery(COLS.files, w), snap => {
-            if (mergeFilesSnapshot(snap)) onRemoteChange();
-          }),
-          window.FB.onSnapshot(scopedCollectionQuery(COLS.archive, w), snap => {
-            if (mergeArchiveSnapshot(snap)) onRemoteChange();
-          }),
-          window.FB.onSnapshot(scopedCollectionQuery(COLS.fieldReports, w), snap => {
-            if (mergeFieldReports(snap)) onRemoteChange();
+          rt.onValue(rt.ref(rt.db, rtdbPath("governance", `wilaya_${w}`)), snap => {
+            if (snap.exists() && mergeGovMap({ [`wilaya_${w}`]: snap.val() }, [`wilaya_${w}`])) onRemoteChange();
           })
         );
       }
     } catch (e) {
-      console.warn("تعذر تشغيل المستمع اللحظي onSnapshot:", e);
+      console.warn("تعذر تشغيل مستمعي Realtime Database:", e);
     }
   }
 
@@ -696,7 +724,7 @@ window.AT_SYNC = (() => {
 
   async function retrySyncQueue() {
     window.UI?.toast?.("جارٍ إعادة محاولة مزامنة الطابور العالق…");
-    const fsOk = await flushSessionChanges(false);
+    const rtOk = await flushSessionChanges(false);
     const mailRes = window.AT_MAIL?.retryPendingFiles
       ? await window.AT_MAIL.retryPendingFiles()
       : { total: 0, succeeded: 0 };
@@ -711,10 +739,10 @@ window.AT_SYNC = (() => {
       }
     }
 
-    setCloud(Boolean(window.FB && fsOk));
+    setCloud(Boolean(window.FB_RTDB?.db && rtOk));
     window.App?.render?.();
-    const msg = `Firebase: ${fsOk ? "متزامن" : "معلّق"} | الملفات: ${mailRes.succeeded}/${mailRes.total} | البريد: ${noticesOk}/${noticeOps.length}`;
-    window.UI?.toast?.(msg, fsOk && mailRes.succeeded === mailRes.total ? "ok" : "warn");
+    const msg = `RTDB: ${rtOk ? "متزامن" : "معلّق"} | الملفات: ${mailRes.succeeded}/${mailRes.total} | البريد: ${noticesOk}/${noticeOps.length}`;
+    window.UI?.toast?.(msg, rtOk && mailRes.succeeded === mailRes.total ? "ok" : "warn");
   }
 
   function openSyncQueueModal() {
@@ -733,7 +761,7 @@ window.AT_SYNC = (() => {
     window.UI.openModal(
       "حالة المزامنة وطابور العمليات",
       `<div class="cards" style="margin-bottom:12px">
-        <div class="stat"><b>${window.FB ? "متصل" : "محلي"}</b><span>Firebase</span></div>
+        <div class="stat"><b>${window.FB_RTDB?.db ? "RTDB متصل" : "محلي"}</b><span>قاعدة البيانات</span></div>
         <div class="stat blue"><b>${mode === "realtime" ? "لحظية" : "جلسة"}</b><span>نمط المزامنة</span></div>
         <div class="stat ${dirtyCount ? "warn" : ""}"><b>${dirtyCount}</b><span>تعديلات غير مرفوعة</span></div>
         <div class="stat ${queue.length ? "dang" : ""}"><b>${queue.length}</b><span>عمليات بانتظار الإعادة</span></div>
