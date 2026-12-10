@@ -4,8 +4,11 @@ service cloud.firestore {
     function boundedString(v, maxLen) {
       return v is string && v.size() > 0 && v.size() <= maxLen;
     }
+    function optBoundedString(d, key, maxLen) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= maxLen);
+    }
     function timestampString(v) {
-      return v is string && v.size() <= 45;
+      return v is string && v.size() > 0 && v.size() <= 45;
     }
 
     function validPortalSummary(d) {
@@ -20,11 +23,15 @@ service cloud.firestore {
     }
 
     function validClub(d, clubId) {
-      return d.clubId == clubId && boundedString(d.clubId, 120) && timestampString(d.updatedAt)
+      return d.clubId == clubId
+        && boundedString(d.clubId, 120)
+        && timestampString(d.updatedAt)
         && (!('rev' in d) || (d.rev is int && d.rev >= 0))
-        && (!('originDevice' in d) || boundedString(d.originDevice, 80))
-        && (!('opId' in d) || boundedString(d.opId, 80))
-        && ((d.keys().hasOnly(['clubId', 'wilaya', 'deleted', 'updatedAt', 'rev', 'originDevice', 'opId']) && d.deleted == true)
+        && optBoundedString(d, 'originDevice', 80)
+        && optBoundedString(d, 'opId', 80)
+        && ((d.keys().hasOnly(['clubId', 'wilaya', 'deleted', 'updatedAt', 'rev', 'originDevice', 'opId'])
+          && d.deleted == true
+          && boundedString(d.wilaya, 4))
           || (d.keys().hasOnly(['clubId', 'wilaya', 'status', 'club', 'dossiers', 'candidates', 'appeals', 'results', 'updatedAt', 'rev', 'originDevice', 'opId'])
             && boundedString(d.wilaya, 4)
             && d.club is map
@@ -57,8 +64,8 @@ service cloud.firestore {
         && d.settings is map
         && (!('permissions' in d) || d.permissions is map)
         && (!('rev' in d) || (d.rev is int && d.rev >= 0))
-        && (!('originDevice' in d) || boundedString(d.originDevice, 80))
-        && (!('opId' in d) || boundedString(d.opId, 80))
+        && optBoundedString(d, 'originDevice', 80)
+        && optBoundedString(d, 'opId', 80)
         && timestampString(d.updatedAt);
     }
 
@@ -68,8 +75,8 @@ service cloud.firestore {
         && boundedString(d.wilaya, 4)
         && d.assocId is string && d.assocId.size() <= 120
         && (!('rev' in d) || (d.rev is int && d.rev >= 0))
-        && (!('originDevice' in d) || boundedString(d.originDevice, 80))
-        && (!('opId' in d) || boundedString(d.opId, 80))
+        && optBoundedString(d, 'originDevice', 80)
+        && optBoundedString(d, 'opId', 80)
         && d.file is map
         && d.file.keys().hasOnly([
           'id', 'name', 'mime', 'size', 'subject', 'category', 'note',
@@ -78,8 +85,22 @@ service cloud.firestore {
           'driveId', 'driveUrl', 'dataBase64', 'source', 'mailTo', 'receivedAt',
           'verificationStatus', 'verificationNote', 'retryCount', 'lastError'
         ])
+        && (!('id' in d.file) || d.file.id == fileId)
         && boundedString(d.file.name, 240)
         && d.file.size is int && d.file.size >= 0 && d.file.size <= 5242880
+        && optBoundedString(d.file, 'mime', 120)
+        && optBoundedString(d.file, 'subject', 300)
+        && optBoundedString(d.file, 'category', 100)
+        && optBoundedString(d.file, 'note', 1000)
+        && optBoundedString(d.file, 'status', 40)
+        && optBoundedString(d.file, 'driveId', 200)
+        && optBoundedString(d.file, 'driveUrl', 1000)
+        && (!('dataBase64' in d.file) || d.file.dataBase64 == null || (d.file.dataBase64 is string && d.file.dataBase64.size() <= 7000000))
+        && optBoundedString(d.file, 'source', 40)
+        && optBoundedString(d.file, 'verificationStatus', 40)
+        && optBoundedString(d.file, 'verificationNote', 500)
+        && (!('retryCount' in d.file) || d.file.retryCount == null || (d.file.retryCount is int && d.file.retryCount >= 0))
+        && optBoundedString(d.file, 'lastError', 500)
         && timestampString(d.updatedAt);
     }
 
@@ -122,6 +143,14 @@ service cloud.firestore {
         && d.presentCount is int && d.presentCount >= 0
         && d.quorumRequired is int && d.quorumRequired >= 0
         && d.quorumMet is bool
+        && optBoundedString(d, 'assemblyTitle', 240)
+        && optBoundedString(d, 'directorName', 160)
+        && optBoundedString(d, 'documentKind', 60)
+        && optBoundedString(d, 'dossierStatus', 40)
+        && optBoundedString(d, 'secondConvocationDate', 45)
+        && optBoundedString(d, 'source', 40)
+        && optBoundedString(d, 'type', 40)
+        && optBoundedString(d, 'place', 240)
         && timestampString(d.submittedAt)
         && timestampString(d.updatedAt);
     }
