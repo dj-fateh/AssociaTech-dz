@@ -11,6 +11,17 @@ window.AT_SYNC = (() => {
   let nationalLoaded = false;
   let unsubscribers = [];
 
+  function sanitizeDoc(obj) {
+    if (window.AT_STATE?.sanitizeForFirestore) {
+      return window.AT_STATE.sanitizeForFirestore(obj);
+    }
+    const clean = {};
+    for (const [k, v] of Object.entries(obj || {})) {
+      if (v !== undefined) clean[k] = v === null ? null : v;
+    }
+    return clean;
+  }
+
   function getLastSyncTime() {
     return lastSyncTime;
   }
@@ -77,7 +88,7 @@ window.AT_SYNC = (() => {
         heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
       }
     });
-    return {
+    return sanitizeDoc({
       rev: Number(window.state.meta?.rev || 1),
       updatedAt: new Date().toISOString(),
       originDevice: U.getDeviceId(),
@@ -94,8 +105,8 @@ window.AT_SYNC = (() => {
       },
       clubsByWilaya,
       heldByWilaya,
-      settings: window.state.settings
-    };
+      settings: window.state.settings || {}
+    });
   }
 
   function shouldAcceptDoc(docKey, data) {
@@ -133,22 +144,22 @@ window.AT_SYNC = (() => {
       const myDevice = U.getDeviceId();
       const nextRev = Number(window.state.meta?.rev || 0) + 1;
 
-      window.state.meta = {
+      window.state.meta = sanitizeDoc({
         schemaVersion: window.AT_STATE.SCHEMA_VERSION,
         rev: nextRev,
         updatedAt: nowIso,
         originDevice: myDevice,
         actor: window.currentUser?.username || "system"
-      };
+      });
 
-      // 1) الجمعيات المتأثرة + المحذوفة (مع إدراج الولاية في سجل الحذف لاستقبال المستمعين المقيّدين)
+      // 1) الجمعيات المتأثرة + المحذوفة
       const affectedClubIds = forceAll
         ? window.state.associations.map(a => a.id)
         : Array.from(new Set([
             ...(dirty.clubs || []),
             ...(dirty.deletedClubs || []),
             ...window.state.dossiers.filter(d => (dirty.dossiers || []).includes(d.id)).map(d => d.assocId)
-          ]));
+          ])).filter(Boolean);
 
       const existingClubIds = new Set(window.state.associations.map(a => a.id));
       affectedClubIds.forEach(cid => {
@@ -159,7 +170,7 @@ window.AT_SYNC = (() => {
 
         if (!club || !existingClubIds.has(cid)) {
           const wFallback = window.currentUser?.wilaya || (dirty.wilayas && dirty.wilayas[0]) || "00";
-          batch.set(clubRef, {
+          batch.set(clubRef, sanitizeDoc({
             clubId: cid,
             wilaya: wFallback,
             deleted: true,
@@ -167,7 +178,7 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          });
+          }));
           return;
         }
 
@@ -176,10 +187,10 @@ window.AT_SYNC = (() => {
         const clubAppeals = window.state.appeals.filter(p => p.assocId === cid);
         const clubResults = window.state.results.filter(r => r.assocId === cid);
 
-        batch.set(clubRef, {
+        batch.set(clubRef, sanitizeDoc({
           clubId: club.id,
-          wilaya: club.wilaya,
-          status: club.status,
+          wilaya: club.wilaya || "00",
+          status: club.status || "نشطة",
           club,
           dossiers: clubDossiers,
           candidates: clubCandidates,
@@ -189,19 +200,20 @@ window.AT_SYNC = (() => {
           rev: nextRev,
           originDevice: myDevice,
           opId
-        });
+        }));
 
         clubDossiers.forEach(d => {
+          if (!d?.id) return;
           const dRef = window.FB.doc(window.FB.db, COLS.dossiers, d.id);
-          batch.set(dRef, {
+          batch.set(dRef, sanitizeDoc({
             dossierId: d.id,
-            assocId: d.assocId,
-            wilaya: d.wilaya,
-            status: d.status,
-            type: d.type,
-            submittedAt: d.submittedAt,
+            assocId: d.assocId || "",
+            wilaya: d.wilaya || club.wilaya || "00",
+            status: d.status || "PENDING",
+            type: d.type || "AGO",
+            submittedAt: d.submittedAt || "",
             updatedAt: nowIso
-          }, { merge: true });
+          }), { merge: true });
         });
       });
 
@@ -214,31 +226,32 @@ window.AT_SYNC = (() => {
           const govRef = window.FB.doc(window.FB.db, COLS.governance, govDocId);
           seenDocMeta.set(`gov:${govDocId}`, { updatedAt: nowIso, rev: nextRev });
 
-          batch.set(govRef, {
+          batch.set(govRef, sanitizeDoc({
             scope: govDocId,
             wilaya: w || "00",
             accounts: isNatScope ? window.state.accounts : window.state.accounts.filter(a => a.wilaya === w),
             entities: isNatScope ? window.state.entities : window.state.entities.filter(e => e.wilaya === w),
             directorates: isNatScope ? window.state.directorates : window.state.directorates.filter(d => d.wilaya === w),
             representatives: isNatScope ? window.state.representatives : window.state.representatives.filter(r => r.wilaya === w),
-            notifications: window.state.notifications.slice(0, 150),
-            settings: window.state.settings,
-            permissions: window.state.permissions,
+            notifications: (window.state.notifications || []).slice(0, 150),
+            settings: window.state.settings || {},
+            permissions: window.state.permissions || {},
             updatedAt: nowIso,
             rev: nextRev,
             originDevice: myDevice,
             opId
-          }, { merge: true });
+          }), { merge: true });
         });
       }
 
       // 3) الملفات الوصفية فقط (تجريد dataBase64 قبل الرفع إلى Firestore)
       if (forceAll || dirty.files) {
-        window.state.files.slice(0, 80).forEach(f => {
+        (window.state.files || []).slice(0, 80).forEach(f => {
+          if (!f?.id) return;
           const fRef = window.FB.doc(window.FB.db, COLS.files, f.id);
           const { dataBase64, ...cleanMeta } = f;
           seenDocMeta.set(`file:${f.id}`, { updatedAt: nowIso, rev: nextRev });
-          batch.set(fRef, {
+          batch.set(fRef, sanitizeDoc({
             fileId: f.id,
             wilaya: f.wilaya || "00",
             assocId: f.assocId || "",
@@ -248,16 +261,17 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          }, { merge: true });
+          }), { merge: true });
         });
       }
 
       // 4) الأرشيف الدائم
       if (forceAll || dirty.archive) {
         (window.state.archive || []).slice(0, 120).forEach(arc => {
+          if (!arc?.id) return;
           const aRef = window.FB.doc(window.FB.db, COLS.archive, arc.id);
           seenDocMeta.set(`arc:${arc.id}`, { updatedAt: nowIso, rev: nextRev });
-          batch.set(aRef, { ...arc, updatedAt: nowIso }, { merge: true });
+          batch.set(aRef, sanitizeDoc({ ...arc, updatedAt: nowIso }), { merge: true });
         });
       }
 
@@ -266,19 +280,19 @@ window.AT_SYNC = (() => {
         const w = window.currentUser?.wilaya || "00";
         const ym = new Date().toISOString().slice(0, 7).replace("-", "");
         const logRef = window.FB.doc(window.FB.db, COLS.audit, `logs_${w}_${ym}`);
-        batch.set(logRef, {
+        batch.set(logRef, sanitizeDoc({
           wilaya: w,
-          logs: window.state.auditLogs.filter(l => w === "00" || l.wilaya === w).slice(0, 60),
+          logs: (window.state.auditLogs || []).filter(l => w === "00" || l.wilaya === w).slice(0, 60),
           updatedAt: nowIso
-        }, { merge: true });
+        }), { merge: true });
       }
 
       // 6) ملخص المنصة الخفيف
-      batch.set(window.FB.stateRef, {
+      batch.set(window.FB.stateRef, sanitizeDoc({
         summary: buildPlatformSummary(),
         rev: nextRev,
         updatedAt: nowIso
-      }, { merge: true });
+      }), { merge: true });
 
       await batch.commit();
       window.state.sessionDirty = window.AT_STATE.emptyDirty();
