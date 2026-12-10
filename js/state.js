@@ -132,6 +132,37 @@ window.AT_STATE = (() => {
   const SCHEMA_VERSION = Number(window.AT_CONFIG.schemaVersion || 2);
   const listeners = new Map();
 
+  /* ------------ تنظيف البيانات ومنع قيم undefined ------------ */
+  function sanitizeValue(value, undefinedFallback = null) {
+    if (value === undefined) return undefinedFallback;
+    if (value === null || typeof value === "string" || typeof value === "boolean") {
+      return value;
+    }
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : 0;
+    }
+    if (Array.isArray(value)) {
+      return value
+        .filter(item => item !== undefined)
+        .map(item => sanitizeValue(item, null));
+    }
+    if (typeof value === "object") {
+      const out = {};
+      for (const [k, v] of Object.entries(value)) {
+        if (v !== undefined) {
+          out[k] = sanitizeValue(v, null);
+        }
+      }
+      return out;
+    }
+    return undefinedFallback;
+  }
+
+  function sanitizeForFirestore(docObj) {
+    const clean = sanitizeValue(docObj, {});
+    return (clean && typeof clean === "object" && !Array.isArray(clean)) ? clean : {};
+  }
+
   /* ------------ Pub/Sub Store ------------ */
   function subscribe(topic, fn) {
     if (typeof fn !== "function") return () => {};
@@ -204,32 +235,36 @@ window.AT_STATE = (() => {
 
   function normalize(s) {
     const base = window.AT_SEED.build();
+    const src = (s && typeof s === "object") ? s : {};
     Object.keys(base).forEach(k => {
-      if (s[k] === undefined || (Array.isArray(base[k]) && !Array.isArray(s[k]))) s[k] = base[k];
+      if (src[k] === undefined || (Array.isArray(base[k]) && !Array.isArray(src[k]))) {
+        src[k] = base[k];
+      }
     });
-    s.settings = { ...window.AT_PERMS.DEFAULT_SETTINGS, ...(s.settings || {}) };
-    s.permissions = { ...window.AT_PERMS.cloneDefaults(), ...(s.permissions || {}) };
-    s.meta = { ...base.meta, schemaVersion: SCHEMA_VERSION, ...(s.meta || {}) };
-    s.sessionDirty = { ...emptyDirty(), ...(s.sessionDirty || {}) };
-    s.pendingQueue = Array.isArray(s.pendingQueue) ? s.pendingQueue : [];
+    src.settings = { ...window.AT_PERMS.DEFAULT_SETTINGS, ...(src.settings || {}) };
+    src.permissions = { ...window.AT_PERMS.cloneDefaults(), ...(src.permissions || {}) };
+    src.meta = { ...base.meta, schemaVersion: SCHEMA_VERSION, ...(src.meta || {}) };
+    src.sessionDirty = { ...emptyDirty(), ...(src.sessionDirty || {}) };
+    src.pendingQueue = Array.isArray(src.pendingQueue) ? src.pendingQueue : [];
 
-    migrate(s);
+    migrate(src);
 
     // ضمان وجود مفتشية مستقلة لكل ولاية
     const allW = [...window.AT_CONST.DZ_WILAYAS_58, ...window.AT_CONST.DZ_WILAYAS_EXTENDED];
     allW.forEach(label => {
       const code = label.slice(0, 2);
       const name = label.slice(3);
-      let ent = s.entities.find(e => e.type === "INSPECTION" && e.wilaya === code);
+      let ent = src.entities.find(e => e.type === "INSPECTION" && e.wilaya === code);
       if (!ent) {
         ent = { id: `ENT-INS-${code}`, type: "INSPECTION", wilaya: code, name: `المفتشية لولاية ${name}`, email: `inspection.${code}@sports.gov.dz`, username: `INS-${code}`, code: `INS-${code}-5555`, active: true, createdAt: U.today() };
-        s.entities.push(ent);
+        src.entities.push(ent);
       }
-      if (!s.accounts.some(a => a.role === "INSPECTION" && a.wilaya === code)) {
-        s.accounts.push({ username: ent.username || `INS-${code}`, code: ent.code || `INS-${code}-5555`, role: "INSPECTION", wilaya: code, name: ent.name, entityId: ent.id });
+      if (!src.accounts.some(a => a.role === "INSPECTION" && a.wilaya === code)) {
+        src.accounts.push({ username: ent.username || `INS-${code}`, code: ent.code || `INS-${code}-5555`, role: "INSPECTION", wilaya: code, name: ent.name, entityId: ent.id });
       }
     });
-    return s;
+
+    return sanitizeValue(src, base);
   }
 
   function loadLocal() {
@@ -241,6 +276,8 @@ window.AT_STATE = (() => {
   }
 
   function persistLocal() {
+    if (!window.state) return;
+    window.state = sanitizeValue(window.state, window.state);
     try { localStorage.setItem(window.AT_CONFIG.localKey, JSON.stringify(window.state)); } catch {}
   }
 
@@ -249,16 +286,17 @@ window.AT_STATE = (() => {
     if (!window.state || !op || !op.id) return;
     const q = Array.isArray(window.state.pendingQueue) ? [...window.state.pendingQueue] : [];
     const idx = q.findIndex(x => x.id === op.id);
-    const nextItem = {
-      id: op.id,
-      kind: op.kind || "GENERIC",
-      targetId: op.targetId || "",
-      label: op.label || op.id,
+    const nextItem = sanitizeValue({
+      id: String(op.id),
+      kind: String(op.kind || "GENERIC"),
+      targetId: String(op.targetId || ""),
+      label: String(op.label || op.id),
       retries: Number((idx >= 0 ? q[idx].retries : 0) || 0) + 1,
-      lastError: op.lastError || "",
+      lastError: String(op.lastError || ""),
       updatedAt: new Date().toISOString(),
-      payload: op.payload || null
-    };
+      payload: op.payload ?? null
+    }, null);
+    if (!nextItem) return;
     if (idx >= 0) q[idx] = nextItem;
     else q.unshift(nextItem);
     window.state.pendingQueue = q.slice(0, 60);
@@ -284,22 +322,39 @@ window.AT_STATE = (() => {
 
   function markSessionDirty(opts = {}) {
     const d = window.state.sessionDirty || emptyDirty();
+    d.clubs = Array.isArray(d.clubs) ? d.clubs : [];
+    d.deletedClubs = Array.isArray(d.deletedClubs) ? d.deletedClubs : [];
+    d.dossiers = Array.isArray(d.dossiers) ? d.dossiers : [];
+    d.wilayas = Array.isArray(d.wilayas) ? d.wilayas : [];
+
     const nowIso = new Date().toISOString();
     if (opts.clubId) {
-      if (!d.clubs.includes(opts.clubId)) d.clubs.push(opts.clubId);
-      const club = window.state.associations?.find(a => a.id === opts.clubId);
+      const cid = String(opts.clubId);
+      if (!d.clubs.includes(cid)) d.clubs.push(cid);
+      const club = window.state.associations?.find(a => a.id === cid);
       if (club) club.updatedAt = nowIso;
     }
     if (Array.isArray(opts.clubs)) {
-      opts.clubs.forEach(cid => {
-        if (cid && !d.clubs.includes(cid)) d.clubs.push(cid);
+      opts.clubs.forEach(rawId => {
+        if (!rawId) return;
+        const cid = String(rawId);
+        if (!d.clubs.includes(cid)) d.clubs.push(cid);
         const club = window.state.associations?.find(a => a.id === cid);
         if (club) club.updatedAt = nowIso;
       });
     }
-    if (opts.deletedClubId && !d.deletedClubs.includes(opts.deletedClubId)) d.deletedClubs.push(opts.deletedClubId);
-    if (opts.dossierId && !d.dossiers.includes(opts.dossierId)) d.dossiers.push(opts.dossierId);
-    if (opts.wilaya && !d.wilayas.includes(opts.wilaya)) d.wilayas.push(opts.wilaya);
+    if (opts.deletedClubId) {
+      const delId = String(opts.deletedClubId);
+      if (!d.deletedClubs.includes(delId)) d.deletedClubs.push(delId);
+    }
+    if (opts.dossierId) {
+      const dosId = String(opts.dossierId);
+      if (!d.dossiers.includes(dosId)) d.dossiers.push(dosId);
+    }
+    if (opts.wilaya) {
+      const wId = String(opts.wilaya);
+      if (!d.wilayas.includes(wId)) d.wilayas.push(wId);
+    }
     if (opts.files) d.files = true;
     if (opts.archive) d.archive = true;
     if (opts.audit) d.audit = true;
@@ -307,7 +362,7 @@ window.AT_STATE = (() => {
       d.governance = true;
     }
     d.count = Number(d.count || 0) + 1;
-    window.state.sessionDirty = d;
+    window.state.sessionDirty = sanitizeValue(d, emptyDirty());
   }
 
   async function saveState(clubIdOrOpts) {
@@ -319,11 +374,16 @@ window.AT_STATE = (() => {
     persistLocal();
     emit("state:changed", { source: "local", opts });
 
-    const syncMode = window.AT_PERMS.getSettings().syncMode || "realtime";
-    if (syncMode === "realtime" && window.FB && window.AT_SYNC) {
-      await window.AT_SYNC.flushSessionChanges(false);
-    } else if (window.AT_SYNC) {
-      window.AT_SYNC.setCloud(Boolean(window.FB));
+    try {
+      const syncMode = window.AT_PERMS.getSettings().syncMode || "realtime";
+      if (syncMode === "realtime" && window.FB && window.AT_SYNC) {
+        await window.AT_SYNC.flushSessionChanges(false);
+      } else if (window.AT_SYNC) {
+        window.AT_SYNC.setCloud(Boolean(window.FB));
+      }
+    } catch (err) {
+      console.warn("saveState sync error:", err);
+      window.AT_SYNC?.setCloud?.(Boolean(window.FB));
     }
   }
 
@@ -406,30 +466,30 @@ window.AT_STATE = (() => {
 
   function logAudit(action, details, wilaya, reason) {
     const isSensitive = window.AT_CONST.SENSITIVE_ACTIONS.includes(action);
-    window.state.auditLogs.unshift({
+    window.state.auditLogs.unshift(sanitizeValue({
       id: U.uid("AUD"),
       timestamp: U.nowStr(),
       wilaya: wilaya || window.currentUser?.wilaya || "00",
       actor: window.currentUser?.name || "النظام",
       actorRole: window.currentUser?.role || "SYSTEM",
-      action,
-      details: reason ? `${details} | التعليل: ${reason}` : details,
-      sensitive: isSensitive
-    });
+      action: String(action || ""),
+      details: reason ? `${String(details || "")} | التعليل: ${String(reason)}` : String(details || ""),
+      sensitive: Boolean(isSensitive)
+    }, {}));
     if (window.state.auditLogs.length > 500) {
       window.state.auditLogs = window.state.auditLogs.slice(0, 500);
     }
   }
 
   function notify(title, body, target) {
-    window.state.notifications.unshift({
+    window.state.notifications.unshift(sanitizeValue({
       id: U.uid("NTF"),
-      title,
-      body,
-      target: target || "ALL",
+      title: String(title || ""),
+      body: String(body || ""),
+      target: String(target || "ALL"),
       sentAt: U.nowStr(),
       by: window.currentUser?.name || "النظام"
-    });
+    }, {}));
     if (window.state.notifications.length > 200) {
       window.state.notifications = window.state.notifications.slice(0, 200);
     }
@@ -437,6 +497,8 @@ window.AT_STATE = (() => {
 
   return {
     SCHEMA_VERSION,
+    sanitizeValue,
+    sanitizeForFirestore,
     subscribe,
     emit,
     isNewerRecord,
