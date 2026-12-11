@@ -23,11 +23,11 @@
 ## 🛠️ هيكل المشروع
 - `index.html`: الهيكل الرئيسي وتهيئة Firebase Realtime DB.
 - `css/styles.css`: التصميم المتجاوب ودعم الطباعة والتقويم.
-- `js/config.js`: الثوابت الوطنية وعنوان قاعدة البيانات اللحظية `https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/`.
+- `js/config.js`: الثوابت الوطنية وعنوان قاعدة البيانات اللحظية `https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/`.
 - `js/permissions.js`: محرك الصلاحيات الديناميكي وإعدادات الضوابط القانونية.
 - `js/seed.js`: مولد الحالة النظيفة الخالية والنماذج التجريبية الثلاثة المتاحة للتبديل.
 - `js/state.js`: إدارة الحالة والنصاب القانوني وتعدد العهدات.
-- `js/firebase-sync.js`: محرك المزامنة السحابية اللحظية والتحول المرن عند الاستعلام.
+- `js/rtdb-sync.js`: محرك المزامنة السحابية اللحظية عبر Firebase Realtime Database.
 - `js/email-bridge.js`: جسر البريد والرفع إلى Google Drive.
 - `js/ui-core.js`, `js/workflows.js`, `js/pages.js`, `js/admin-pages.js`, `js/app.js`: مسارات العمل والواجهات وتغيير النماذج.
 - `database.rules.json`: قواعد الأمان وفهارس Realtime Database.

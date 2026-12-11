@@ -1,12 +1,12 @@
 /* ===================== الإعدادات والثوابت الأساسية ===================== */
 window.AT_CONFIG = {
   firebase: {
-    projectId: "associatech-web",
-    authDomain: "associatech-web.firebaseapp.com",
-    databaseURL: "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/"
+    projectId: "associatech-dz-djf",
+    authDomain: "associatech-dz-djf.firebaseapp.com",
+    databaseURL: "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/"
   },
   rtdb: {
-    databaseURL: "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/",
+    databaseURL: "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/",
     root: "associatech_dz"
   },
   paths: {

@@ -206,6 +206,15 @@ window.AT_STATE = (() => {
       if (s[k] === undefined || (Array.isArray(base[k]) && !Array.isArray(s[k]))) s[k] = base[k];
     });
     s.settings = { ...window.AT_PERMS.DEFAULT_SETTINGS, ...(s.settings || {}) };
+    if (s.settings.firebaseProjectId === "associatech-web") {
+      s.settings.firebaseProjectId = window.AT_CONFIG.firebase.projectId;
+    }
+    if (s.settings.firebaseAuthDomain === "associatech-web.firebaseapp.com") {
+      s.settings.firebaseAuthDomain = window.AT_CONFIG.firebase.authDomain;
+    }
+    if (s.settings.firebaseDatabaseURL === "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/") {
+      s.settings.firebaseDatabaseURL = window.AT_CONFIG.rtdb.databaseURL;
+    }
     s.permissions = { ...window.AT_PERMS.cloneDefaults(), ...(s.permissions || {}) };
     s.meta = { ...base.meta, schemaVersion: SCHEMA_VERSION, ...(s.meta || {}) };
     s.sessionDirty = { ...emptyDirty(), ...(s.sessionDirty || {}) };
