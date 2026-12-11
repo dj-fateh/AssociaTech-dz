@@ -243,6 +243,16 @@ window.AT_SYNC = (() => {
         actor: window.currentUser?.username || "system"
       };
 
+      // مسح شامل نظيف للنماذج التجريبية: يحذف العقد السابقة قبل إعادة كتابة الحالة الجديدة.
+      if (forceAll) {
+        updates[path(P.clubs)] = {};
+        updates[path(P.dossiers)] = {};
+        updates[path(P.files)] = {};
+        updates[path(P.archive)] = {};
+        updates[path(P.fieldReports)] = {};
+        updates[path(P.governance)] = {};
+      }
+
       // 1) الجمعيات المتأثرة + المحذوفة (سجل حذف بالولاية لاستقبال المستمعين المقيّدين)
       const affectedClubIds = forceAll
         ? window.state.associations.map(a => a.id)
@@ -259,7 +269,13 @@ window.AT_SYNC = (() => {
 
         if (!club || !existingClubIds.has(cid)) {
           // سجل حذف: يُحدَّث على مستوى الحقول ليحتفظ بولاية الجمعية الأصلية (حتى يستقبله المستمعون المقيّدون بالولاية)
-          stageDoc(updates, P.clubs, cid, { clubId: cid, deleted: true, ...common }, undefined, false);
+          const oldClub = window.state.associations.find(a => a.id === cid);
+          stageDoc(updates, P.clubs, cid, {
+            clubId: cid,
+            wilaya: oldClub?.wilaya || window.currentUser?.wilaya || dirty.wilayas?.[0] || "00",
+            deleted: true,
+            ...common
+          }, undefined, false);
           updates[`${path(P.clubs, safeKey(cid))}/json`] = null;
           return;
         }
@@ -389,6 +405,8 @@ window.AT_SYNC = (() => {
   function mergeClubSnapshot(clubsSnap) {
     if (!clubsSnap || clubsSnap.empty) return false;
     let changed = false;
+    const dirtyIds = new Set(window.state.sessionDirty?.clubs || []);
+    const deletedDirtyIds = new Set(window.state.sessionDirty?.deletedClubs || []);
     const clubMap = new Map(window.state.associations.map(a => [a.id, a]));
     const dossierMap = new Map(window.state.dossiers.map(d => [d.id, d]));
     const candMap = new Map(window.state.candidates.map(c => [c.id, c]));
@@ -399,6 +417,8 @@ window.AT_SYNC = (() => {
     clubsSnap.forEach(docSnapItem => {
       const data = docSnapItem.data();
       const docKey = `club:${data?.clubId || docSnapItem.id}`;
+      const assocId = data?.club?.id || data?.clubId || docSnapItem.id;
+      if (dirtyIds.has(assocId) || deletedDirtyIds.has(assocId)) return;
       if (!shouldAcceptDoc(docKey, data)) return;
 
       changed = true;
@@ -413,10 +433,25 @@ window.AT_SYNC = (() => {
           clubMap.set(data.club.id, { ...data.club, updatedAt: data.updatedAt || data.club.updatedAt });
         }
       }
-      if (Array.isArray(data.dossiers)) data.dossiers.forEach(d => d?.id && dossierMap.set(d.id, d));
-      if (Array.isArray(data.candidates)) data.candidates.forEach(c => c?.id && candMap.set(c.id, c));
-      if (Array.isArray(data.appeals)) data.appeals.forEach(p => p?.id && appealMap.set(p.id, p));
-      if (Array.isArray(data.results)) data.results.forEach(r => r?.id && resMap.set(r.id, r));
+      if (assocId) {
+        // استبدال المصفوفات التابعة للجمعية، لا دمجها فقط؛ حتى لا يبقى ترشح أو طعن محذوف محلياً.
+        if (Array.isArray(data.dossiers)) {
+          [...dossierMap.values()].forEach(d => { if (d.assocId === assocId) dossierMap.delete(d.id); });
+          data.dossiers.forEach(d => d?.id && dossierMap.set(d.id, d));
+        }
+        if (Array.isArray(data.candidates)) {
+          [...candMap.values()].forEach(c => { if (c.assocId === assocId) candMap.delete(c.id); });
+          data.candidates.forEach(c => c?.id && candMap.set(c.id, c));
+        }
+        if (Array.isArray(data.appeals)) {
+          [...appealMap.values()].forEach(p => { if (p.assocId === assocId) appealMap.delete(p.id); });
+          data.appeals.forEach(p => p?.id && appealMap.set(p.id, p));
+        }
+        if (Array.isArray(data.results)) {
+          [...resMap.values()].forEach(r => { if (r.assocId === assocId) resMap.delete(r.id); });
+          data.results.forEach(r => r?.id && resMap.set(r.id, r));
+        }
+      }
     });
 
     if (!changed) return false;
@@ -429,6 +464,7 @@ window.AT_SYNC = (() => {
   }
 
   function mergeGovDocs(docSnapshots) {
+    if (window.state.sessionDirty?.governance) return false;
     let changed = false;
     const repMap = new Map(window.state.representatives.map(r => [r.id, r]));
     const accMap = new Map(window.state.accounts.map(a => [a.username, a]));
@@ -476,6 +512,7 @@ window.AT_SYNC = (() => {
 
   function mergeFilesSnapshot(filesSnap) {
     if (!filesSnap || filesSnap.empty) return false;
+    if (window.state.sessionDirty?.files) return false;
     let changed = false;
     const fMap = new Map(window.state.files.map(f => [f.id, f]));
     filesSnap.forEach(docSnapItem => {
@@ -500,10 +537,15 @@ window.AT_SYNC = (() => {
 
   function mergeArchiveSnapshot(archiveSnap) {
     if (!archiveSnap || archiveSnap.empty) return false;
+    if (window.state.sessionDirty?.archive) return false;
     let changed = false;
     const arcMap = new Map((window.state.archive || []).map(x => [x.id, x]));
     archiveSnap.forEach(docSnapItem => {
       const ad = docSnapItem.data();
+      if (ad?.deleted) {
+        if (arcMap.delete(ad.id || docSnapItem.id)) changed = true;
+        return;
+      }
       if (ad?.id && shouldAcceptDoc(`arc:${ad.id}`, ad)) {
         // حقلا المزامنة الداخليان لا يُحفظان داخل سجل الأرشيف المحلي
         const { opId, originDevice, ...record } = ad;
@@ -702,9 +744,21 @@ window.AT_SYNC = (() => {
         pending.set(child.key, docSnap(child.key, child.val()));
         if (!timer) timer = setTimeout(flush, LISTEN_DEBOUNCE_MS);
       };
+      const removalHandler = child => {
+        const tombstone = docSnap(child.key, {
+          clubId: child.key,
+          fileId: child.key,
+          id: child.key,
+          deleted: true,
+          updatedAt: new Date().toISOString()
+        });
+        pending.set(child.key, tombstone);
+        if (!timer) timer = setTimeout(flush, LISTEN_DEBOUNCE_MS);
+      };
       unsubscribers.push(
         window.FB.onChildAdded(queryRef, handler, onListenError),
         window.FB.onChildChanged(queryRef, handler, onListenError),
+        window.FB.onChildRemoved(queryRef, removalHandler, onListenError),
         () => { if (timer) clearTimeout(timer); }
       );
     };

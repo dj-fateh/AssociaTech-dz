@@ -38,3 +38,8 @@
 1. ارفع محتويات هذا المجلد (`AssociaTech-DZ-Production`) بالكامل إلى مستودع جديد على **GitHub**.
 2. فعّل **GitHub Pages** من إعدادات المستودع (Settings -> Pages -> Select Branch: main -> Save).
 3. انسخ محتوى `database.rules.json` إلى **Firebase Console → Realtime Database → Rules** وانشره.
+
+## المزامنة والملفات
+- تُخزن البيانات في Firebase Realtime Database حصراً عبر المحرك `js/rtdb-sync.js`.
+- الملفات الفعلية تُرفع إلى Google Drive عبر Apps Script؛ ويُخزن في المنصة معرف الملف والرابط والبيانات الوصفية فقط.
+- البريد الوارد يُعالج وفق الوسمين `[CAND:...]` و`[APPEAL:...]` أو المرفقات، مع منع تكرار الرسائل المعالجة.

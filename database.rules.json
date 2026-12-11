@@ -2,7 +2,12 @@
   "rules": {
     "associatech_dz": {
       ".read": true,
-      ".write": true
+      ".write": true,
+      "clubs": { ".indexOn": ["wilaya"] },
+      "files": { ".indexOn": ["wilaya", "assocId"] },
+      "archive": { ".indexOn": ["wilaya", "assocId"] },
+      "field_reports": { ".indexOn": ["wilaya", "assocId"] },
+      "governance": { ".indexOn": ["wilaya"] }
     },
     "associatech_dz_clubs": {
       ".read": true,

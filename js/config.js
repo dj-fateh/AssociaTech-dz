@@ -5,6 +5,19 @@ window.AT_CONFIG = {
     authDomain: "associatech-web.firebaseapp.com",
     databaseURL: "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/"
   },
+  rtdb: {
+    databaseURL: "https://associatech-web-default-rtdb.europe-west1.firebasedatabase.app/",
+    root: "associatech_dz"
+  },
+  paths: {
+    clubs: "clubs",
+    dossiers: "dossiers",
+    governance: "governance",
+    files: "files",
+    archive: "archive",
+    audit: "audit",
+    fieldReports: "field_reports"
+  },
   bridgeUrl: "https://script.google.com/macros/s/AKfycbzS58QUlL4boVFNPj9B6np9FaaB9G6P7CCPW5_gX6xDlA-V2hJ18pmjdS1PV90Zo38/exec",
   bridgeKey: "ATDZ-2026-SECRET",
   centralEmail: "billallouaar81@gmail.com",

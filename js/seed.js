@@ -1,6 +1,11 @@
 /* ===================== النماذج التجريبية ومولد البيانات الأولية ===================== */
 window.AT_SEED = (() => {
-  const U = window.AT_UTILS;
+  // تم تحميل وحدة البذرة قبل وحدة state.js، لذلك نستخدم Proxy كسول لتجنب capture لـ AT_UTILS غير المعرّف بعد.
+  const U = new Proxy({}, {
+    get(_target, prop) {
+      return window.AT_UTILS?.[prop];
+    }
+  });
 
   function buildClean() {
     const defaultAccounts = [

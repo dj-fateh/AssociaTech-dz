@@ -111,7 +111,9 @@ function doGet(e) {
   }
 
   if (action === "inbox") {
-    const query = 'in:inbox -label:' + PROCESSED_LABEL + ' (subject:"[CAND:" OR subject:"[APPEAL:" OR has:attachment)';
+    // لا نستخدم "استبعاد التسمية" في بحث Gmail؛ وجود رد جديد في محادثة سابقة
+    // يجب أن يبقى قابلاً للمعالجة، ويتم تجنب التكرار عبر معرّف الرسالة المحفوظ.
+    const query = 'in:inbox (subject:"[CAND:" OR subject:"[APPEAL:" OR has:attachment)';
     const threads = GmailApp.search(query, 0, MAX_INBOX_THREADS);
     const folder = getOrCreateFolder_();
     const label = getOrCreateLabel_(PROCESSED_LABEL);

@@ -29,11 +29,19 @@ window.AT_MAIL = (() => {
     };
 
     try {
-      const r = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(bodyPayload)
-      });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25000);
+      let r;
+      try {
+        r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(bodyPayload),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
       if (!r.ok) {
         return { ok: false, confirmed: false, error: `HTTP_${r.status}` };
       }
@@ -52,7 +60,14 @@ window.AT_MAIL = (() => {
     const url = s.bridgeUrl || window.AT_CONFIG.bridgeUrl;
     if (!url) throw new Error("BRIDGE_URL_MISSING");
     const q = new URLSearchParams({ ...params, key: s.bridgeKey || window.AT_CONFIG.bridgeKey });
-    const r = await fetch(`${url}?${q}`);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    let r;
+    try {
+      r = await fetch(`${url}?${q}`, { signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
     if (!r.ok) throw new Error(`HTTP_${r.status}`);
     return r.json();
   }
@@ -626,8 +641,9 @@ window.AT_MAIL = (() => {
           : "لا توجد رسائل جديدة غير موسومة بـ ATDZ_PROCESSED.",
         total ? (needsReviewCount ? "warn" : "ok") : "info"
       );
-    } catch {
-      window.UI.toast("تعذّر الاتصال بجسر البريد. تحقق من رابط Apps Script.", "err");
+    } catch (err) {
+      console.warn("فشلت مزامنة البريد الوارد:", err);
+      window.UI.toast(`تعذّر الاتصال بجسر البريد: ${err?.message || "تحقق من رابط Apps Script."}`, "err");
     }
   }
 
