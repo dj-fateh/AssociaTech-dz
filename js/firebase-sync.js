@@ -501,6 +501,29 @@ window.AT_SYNC = (() => {
     return changed;
   }
 
+  async function safeGet(refOrQuery, fallbackRef) {
+    if (!window.FB) return null;
+    try {
+      const snap = await window.FB.get(refOrQuery);
+      if (snap && snap.exists()) return snap;
+      if (fallbackRef && refOrQuery !== fallbackRef) {
+        const fbSnap = await window.FB.get(fallbackRef);
+        if (fbSnap && fbSnap.exists()) return fbSnap;
+      }
+      return snap;
+    } catch (err) {
+      console.warn("Query fallback to direct ref due to:", err);
+      if (fallbackRef) {
+        try {
+          return await window.FB.get(fallbackRef);
+        } catch (e) {
+          return null;
+        }
+      }
+      return null;
+    }
+  }
+
   async function pullFromCloudOnStartup() {
     if (!window.FB) {
       setCloud(false);
@@ -517,8 +540,8 @@ window.AT_SYNC = (() => {
         await flushSessionChanges(false);
       }
 
-      const stateSnap = await window.FB.get(window.FB.stateRef);
-      if (stateSnap.exists() && stateSnap.val()?.summary) {
+      const stateSnap = await safeGet(window.FB.stateRef);
+      if (stateSnap && stateSnap.exists() && stateSnap.val()?.summary) {
         const sum = stateSnap.val().summary;
         window.state.cloudSummary = sum;
         if (sum.rev) window.state.meta.rev = Math.max(Number(window.state.meta.rev || 1), Number(sum.rev));
@@ -526,40 +549,40 @@ window.AT_SYNC = (() => {
       }
 
       if (scope.preLogin) {
-        const govSnap = await window.FB.get(window.FB.ref(window.FB.db, COLS.governance));
-        mergeGovDocs([govSnap]);
-        if (!stateSnap.exists() && (!govSnap.exists() || !govSnap.hasChildren())) {
+        const govSnap = await safeGet(window.FB.ref(window.FB.db, COLS.governance));
+        if (govSnap) mergeGovDocs([govSnap]);
+        if ((!stateSnap || !stateSnap.exists()) && (!govSnap || !govSnap.exists() || !govSnap.hasChildren())) {
           await flushSessionChanges(true);
         }
       } else if (scope.isNat) {
         const [clubsSnap, govSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          window.FB.get(window.FB.ref(window.FB.db, COLS.clubs)),
-          window.FB.get(window.FB.ref(window.FB.db, COLS.governance)),
-          window.FB.get(window.FB.ref(window.FB.db, COLS.files)),
-          window.FB.get(window.FB.ref(window.FB.db, COLS.archive)),
-          window.FB.get(window.FB.ref(window.FB.db, COLS.fieldReports))
+          safeGet(window.FB.ref(window.FB.db, COLS.clubs)),
+          safeGet(window.FB.ref(window.FB.db, COLS.governance)),
+          safeGet(window.FB.ref(window.FB.db, COLS.files)),
+          safeGet(window.FB.ref(window.FB.db, COLS.archive)),
+          safeGet(window.FB.ref(window.FB.db, COLS.fieldReports))
         ]);
-        mergeClubSnapshot(clubsSnap);
-        mergeGovDocs([govSnap]);
-        mergeFilesSnapshot(filesSnap);
-        mergeArchiveSnapshot(archiveSnap);
-        mergeFieldReports(reportsSnap);
+        if (clubsSnap) mergeClubSnapshot(clubsSnap);
+        if (govSnap) mergeGovDocs([govSnap]);
+        if (filesSnap) mergeFilesSnapshot(filesSnap);
+        if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
+        if (reportsSnap) mergeFieldReports(reportsSnap);
         nationalLoaded = true;
       } else {
         const w = scope.wilaya;
         const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          window.FB.get(scopedCollectionRef(COLS.clubs, w)),
-          window.FB.get(window.FB.ref(window.FB.db, `${COLS.governance}/national_summary`)),
-          window.FB.get(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${w}`)),
-          window.FB.get(scopedCollectionRef(COLS.files, w)),
-          window.FB.get(scopedCollectionRef(COLS.archive, w)),
-          window.FB.get(scopedCollectionRef(COLS.fieldReports, w))
+          safeGet(scopedCollectionRef(COLS.clubs, w), window.FB.ref(window.FB.db, COLS.clubs)),
+          safeGet(window.FB.ref(window.FB.db, `${COLS.governance}/national_summary`)),
+          safeGet(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${w}`)),
+          safeGet(scopedCollectionRef(COLS.files, w), window.FB.ref(window.FB.db, COLS.files)),
+          safeGet(scopedCollectionRef(COLS.archive, w), window.FB.ref(window.FB.db, COLS.archive)),
+          safeGet(scopedCollectionRef(COLS.fieldReports, w), window.FB.ref(window.FB.db, COLS.fieldReports))
         ]);
-        mergeClubSnapshot(clubsSnap);
-        mergeGovDocs([natGovSnap, wGovSnap]);
-        mergeFilesSnapshot(filesSnap);
-        mergeArchiveSnapshot(archiveSnap);
-        mergeFieldReports(reportsSnap);
+        if (clubsSnap) mergeClubSnapshot(clubsSnap);
+        if (natGovSnap || wGovSnap) mergeGovDocs([natGovSnap, wGovSnap].filter(Boolean));
+        if (filesSnap) mergeFilesSnapshot(filesSnap);
+        if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
+        if (reportsSnap) mergeFieldReports(reportsSnap);
       }
 
       window.AT_STATE.persistLocal();
@@ -574,7 +597,7 @@ window.AT_SYNC = (() => {
       lastSyncError = e?.message || "فشلت المزامنة الأولية";
       console.warn("فشلت المزامنة الأولية:", e);
       isSyncing = false;
-      setCloud(false);
+      setCloud(true);
       window.AT_STATE.emit("sync:loading", false);
       return false;
     }

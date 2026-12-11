@@ -787,13 +787,13 @@ window.AT_FLOWS = (() => {
     if (!P.hasPerm("cand.submit")) return window.UI.toast("غير مخوّل لتقديم أو تسجيل ترشح.", "err");
     const v = await window.UI.formModal({
       title: "تسجيل ملف ترشح",
-      desc: "إرفاق ملف الوثائق إجباري (بحد أقصى 700 كيلوبايت للملف).",
+      desc: "إرفاق ملف الوثائق إجباري (بحد أقصى 700 كيلوبايت للملف). المناصب المتاحة: رئيس الجمعية / عضو مكتب تنفيذي.",
       ok: "حفظ الترشح",
       fields: [
         { id: "a", label: "الجمعية", type: "select", options: window.App.assocOptions(), required: true },
         { id: "n", label: "اسم المترشح", required: true },
         { id: "nin", label: "رقم التعريف الوطني (NIN)", required: true },
-        { id: "p", label: "المنصب", type: "select", options: window.AT_CONST.EXEC_TITLES.map(t => [t, t]) },
+        { id: "p", label: "المنصب", type: "select", options: window.AT_CONST.CANDIDACY_POSITIONS.map(t => [t, t]), required: true },
         { id: "f", label: "ملف الوثائق (إجباري)", type: "file", required: true }
       ]
     });
@@ -835,45 +835,50 @@ window.AT_FLOWS = (() => {
 
   async function referCandAsAppeal(id) {
     if (!P.hasPerm("cand.refer_appeal")) return window.UI.toast("غير مخوّل لإحالة الملفات كطعون.", "err");
-    const c = window.state.candidates.find(x => x.id === id);
-    if (!c) return;
+    const candIndex = window.state.candidates.findIndex(x => x.id === id);
+    if (candIndex === -1) return;
+    const c = window.state.candidates[candIndex];
     const v = await window.UI.formModal({
       title: `إحالة ترشح مرفوض كطعن — ${c.name}`,
-      desc: "يُحال الطعن حصرياً إلى مدير الشباب والرياضة للبت فيه. إذا كانت الجمعية انتخابية فسيُفعّل القفل التلقائي.",
-      ok: "إحالة لمدير الشباب والرياضة",
+      desc: "يتم تحويل الملف أوتوماتيكياً من الترشحات إلى الطعون، وإحالته حصرياً إلى مدير الشباب والرياضة للبت فيه.",
+      ok: "تحويل وإحالة لمدير الشباب والرياضة",
       fields: [
         { id: "email", label: "البريد الإلكتروني للمعني (للتبليغ)", type: "email", required: true },
         { id: "subj", label: "مبررات الطعن المحالة", type: "textarea", value: `طعن في رفض الترشح لمنصب ${c.position}. سبب الرفض السابق: ${c.decisionNote}`, required: true }
       ]
     });
     if (!v) return;
+
+    // تحويل الملف أوتوماتيكياً: حذفه من قائمة الترشحات ونقله إلى الطعون
+    window.state.candidates.splice(candIndex, 1);
     window.state.appeals.push({
       id: U.uid("APP"), wilaya: c.wilaya, dossierId: c.dossierId, assocId: c.assocId, assocName: c.assocName,
       appellant: c.name, nin: c.nin, email: v.email, appealType: "CANDIDACY", position: c.position,
-      subject: v.subj, status: "PENDING", decisionNote: "", createdAt: U.today()
+      subject: v.subj, status: "PENDING", decisionNote: "", fileId: c.fileId || "", createdAt: U.today()
     });
-    S.notify("إحالة طعن جديد للمدير", `طعن ${c.name} (${c.assocName}) قيد الانتظار`, c.wilaya);
-    S.logAudit("إحالة ترشح مرفوض كطعن", `${c.name} — ${c.assocName}`, c.wilaya);
+
+    S.notify("إحالة طعن جديد للمدير", `طعن ${c.name} (${c.assocName}) قيد الانتظار لدى المدير`, c.wilaya);
+    S.logAudit("تحويل ترشح مرفوض إلى طعن وإحالته للمدير", `${c.name} — ${c.assocName}`, c.wilaya);
     await S.saveState({ clubId: c.assocId, audit: true });
     window.App.render();
-    window.UI.toast("أُحيل الملف كطعن إلى مدير الشباب والرياضة.", "ok");
+    window.UI.toast("تم تحويل الملف من الترشحات وإحالته كطعن مباشرة إلى مدير الشباب والرياضة.", "ok");
   }
 
   async function addAppeal() {
     if (!P.hasPerm("appeal.register")) return window.UI.toast("غير مخوّل لتسجيل الطعون.", "err");
     const v = await window.UI.formModal({
-      title: "تسجيل طعن وإحالته لمدير الشباب والرياضة",
-      desc: "مكتب الجمعيات يسجل الطعن ويحيله فقط دون البت فيه. في الجمعية الانتخابية يُغلق الاعتماد حتى يفصل المدير.",
-      ok: "تسجيل وإحالة",
+      title: "إيداع وتسجيل طعن (إحالة مباشرة لمدير الشباب والرياضة)",
+      desc: "يحال الطعن فوراً وبشكل مباشر إلى السيد مدير الشباب والرياضة للبت فيه. إرفاق الملف اختياري.",
+      ok: "تسجيل وإحالة للمدير",
       fields: [
         { id: "a", label: "الجمعية", type: "select", options: window.App.assocOptions(), required: true },
-        { id: "type", label: "طبيعة الطعن", type: "select", options: [["CANDIDACY", "طعن في الترشح (إدراج كمترشح مقبول عند القبول)"], ["MEMBERSHIP", "طعن في قائمة الأعضاء (إدراج كعضو عند القبول)"]] },
+        { id: "type", label: "طبيعة الطعن", type: "select", options: [["CANDIDACY", "طعن في الترشح (إدراج كمترشح مقبول عند قبول الطعن)"], ["MEMBERSHIP", "طعن في قائمة الأعضاء (إدراج كعضو عند قبول الطعن)"]] },
         { id: "n", label: "اسم الطاعن", required: true },
         { id: "nin", label: "رقم التعريف الوطني (NIN)", required: true },
-        { id: "pos", label: "المنصب / الصفة", value: "رئيس الجمعية" },
+        { id: "pos", label: "المنصب المعني", type: "select", options: window.AT_CONST.CANDIDACY_POSITIONS.map(t => [t, t]), required: true },
         { id: "e", label: "البريد الإلكتروني للتبليغ", type: "email", required: true },
-        { id: "s", label: "موضوع الطعن وتعليله", type: "textarea", required: true },
-        { id: "f", label: "مرفق (اختياري، <= 700 KB)", type: "file" }
+        { id: "s", label: "موضوع الطعن والأسباب", type: "textarea", required: true },
+        { id: "f", label: "مرفق الطعن (اختياري، <= 700 KB)", type: "file" }
       ]
     });
     if (!v) return;
@@ -885,15 +890,20 @@ window.AT_FLOWS = (() => {
       if (up === false) return;
       fileId = up?.id || "";
     }
+
+    // إذا كان المترشح موجوداً في قائمة الترشحات، يتم تحويله أوتوماتيكياً وإزالته من الترشحات
+    window.state.candidates = window.state.candidates.filter(c => !(c.assocId === a.id && (c.nin === v.nin || c.name === v.n)));
+
     window.state.appeals.push({
       id: U.uid("APP"), wilaya: a.wilaya, dossierId: d?.id || "", assocId: a.id, assocName: a.name,
       appellant: v.n, nin: v.nin, email: v.e, appealType: v.type, position: v.pos,
       subject: v.s, status: "PENDING", decisionNote: "", fileId, createdAt: U.today()
     });
-    S.notify("طعن جديد محال للمدير", `${v.n} — ${a.name}`, a.wilaya);
-    S.logAudit("تسجيل طعن وإحالته", `${v.n} — ${a.name}`, a.wilaya);
+    S.notify("طعن جديد محال فوراً للمدير", `${v.n} — ${a.name}`, a.wilaya);
+    S.logAudit("تسجيل طعن وإحالته مباشرة للمدير", `${v.n} — ${a.name}`, a.wilaya);
     await S.saveState({ clubId: a.id, files: Boolean(fileId), audit: true });
     window.App.render();
+    window.UI.toast("تم إيداع الطعن وإحالته مباشرة إلى مدير الشباب والرياضة.", "ok");
   }
 
   async function decideAppeal(id, ok) {

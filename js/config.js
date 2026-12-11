@@ -73,6 +73,7 @@ window.AT_CONST = {
     ["23", "عنابة"], ["05", "باتنة"], ["06", "بجاية"], ["13", "تلمسان"], ["30", "ورقلة"]
   ],
   EXEC_TITLES: ["رئيس الجمعية", "نائب الرئيس", "الأمين العام", "أمين المال", "نائب الأمين العام"],
+  CANDIDACY_POSITIONS: ["رئيس الجمعية", "عضو مكتب تنفيذي"],
   MEMBER_CATEGORIES: {
     EXECUTIVE: { label: "مكتب تنفيذي", voting: true, badgeClass: "info" },
     GENERAL: { label: "جمعية عامة", voting: true, badgeClass: "ok" },

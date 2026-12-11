@@ -508,15 +508,19 @@ window.AT_PAGES = (() => {
         const needsReview = a.verificationStatus === "needs_review";
         const actions = `${a.fileId ? `<button type="button" class="btn btn-sm" onclick="AT_MAIL.openFile('${U.esc(a.fileId)}')">المرفق</button>` : ""}
           ${needsReview && (P.hasPerm("appeal.decide") || P.hasPerm("appeal.register")) ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_MAIL.verifyInboundEntry('APPEAL','${U.esc(a.id)}')">مراجعة البيانات</button>` : ""}
-          ${P.hasPerm("appeal.decide") && a.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>` : window.App.role() === "INSPECTION" && a.status === "PENDING" ? U.badge("قرار المدير مطلوب", "warn") : ""}`;
+          ${P.hasPerm("appeal.decide") && a.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول وإدراج آلي</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>` : window.App.role() === "INSPECTION" && a.status === "PENDING" ? U.badge("قرار المدير مطلوب", "warn") : ""}`;
         return `<tr><td><b>${U.esc(a.appellant)}</b></td><td class="ltr">${U.esc(U.maskNin(a.nin))}</td><td>${U.esc(a.assocName)}</td><td>${U.esc(a.subject)}</td><td>${U.badge(sl, sc)}${a.decisionNote ? `<div class="small muted">${U.esc(a.decisionNote)}</div>` : ""}</td><td><div class="row-actions">${actions}</div></td></tr>`;
       });
+      const candHeaderActions = [
+        P.hasPerm("cand.submit") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.addCand()"><i class="fas fa-plus"></i> تسجيل ترشح</button>` : "",
+        P.hasPerm("appeal.register") ? `<button type="button" class="btn btn-warn" onclick="AT_FLOWS.addAppeal()"><i class="fas fa-balance-scale"></i> إيداع وإحالة طعن للمدير</button>` : ""
+      ].filter(Boolean).join(" ");
       return window.UI.head(
         "الترشحات والطعون",
-        "ملفات الترشح والطعون المرتبطة بها في مساحة متابعة موحدة.",
-        P.hasPerm("cand.submit") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.addCand()"><i class="fas fa-plus"></i> تسجيل ترشح</button>` : ""
+        "ملفات الترشح والطعون المرتبطة بها في مساحة متابعة موحدة. يحال الطعن مباشرة لمدير الشباب والرياضة للبت فيه.",
+        candHeaderActions
       ) + `<div class="panel"><h3>ملفات الترشح (${rows.length})</h3>${window.UI.table(["المترشح", "رقم التعريف (NIN)", "المنصب", "الجمعية", "الحالة", "إجراءات"], rows)}</div>
-        <div class="panel"><h3>الطعون (${appealRows.length})</h3>${window.UI.table(["الطاعن", "رقم التعريف (NIN)", "الجمعية", "الموضوع", "الحالة", "إجراءات"], appealRows)}</div>`;
+        <div class="panel"><h3>الطعون المحالة للمدير (${appealRows.length})</h3>${window.UI.table(["الطاعن", "رقم التعريف (NIN)", "الجمعية", "الموضوع", "الحالة", "إجراءات"], appealRows)}</div>`;
     },
 
     disputes() {
