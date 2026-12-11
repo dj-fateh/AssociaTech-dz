@@ -1,361 +1,200 @@
-/* ===================== البيانات التجريبية الأولية ===================== */
+/* ===================== النماذج التجريبية ومولد البيانات الأولية ===================== */
 window.AT_SEED = (() => {
-  const uid = p => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
-  const genCode = p => `${p}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-  const today = () => new Date().toISOString().slice(0, 10);
+  const U = window.AT_UTILS;
 
-  function build() {
-    const S = {
-      accounts: [],
-      entities: [],
-      directorates: [],
+  function buildClean() {
+    const defaultAccounts = [
+      { username: "ADMIN-2026", code: "ADMIN-2026", role: "ADMIN-ALL", wilaya: "00", name: "مسؤول النظام العام" },
+      { username: "MIN-2026-9999", code: "MIN-2026-9999", role: "MJS-MINISTER", wilaya: "00", name: "السيد وزير الشباب والرياضة" },
+      { username: "MJS-2026-1111", code: "MJS-2026-1111", role: "MJS-ADMIN", wilaya: "00", name: "الإدارة المركزية لوزارة الشباب والرياضة" },
+      { username: "DIR-04-7777", code: "DIR-04-7777", role: "DJS-DIRECTOR", wilaya: "04", name: "مدير الشباب والرياضة — ولاية أم البواقي", entityId: "DIR-04" },
+      { username: "DJS-04-8821", code: "DJS-04-8821", role: "DJS-BUREAU", wilaya: "04", name: "مكتب الجمعيات — ولاية أم البواقي", entityId: "DJS-04" },
+      { username: "INS-04-5555", code: "INS-04-5555", role: "INSPECTION", wilaya: "04", name: "المفتشية الولائية — ولاية أم البواقي", entityId: "INS-04" },
+      { username: "DIR-16-7777", code: "DIR-16-7777", role: "DJS-DIRECTOR", wilaya: "16", name: "مدير الشباب والرياضة — ولاية الجزائر", entityId: "DIR-16" },
+      { username: "DJS-16-8821", code: "DJS-16-8821", role: "DJS-BUREAU", wilaya: "16", name: "مكتب الجمعيات — ولاية الجزائر", entityId: "DJS-16" },
+      { username: "INS-16-5555", code: "INS-16-5555", role: "INSPECTION", wilaya: "16", name: "المفتشية الولائية — ولاية الجزائر", entityId: "INS-16" }
+    ];
+
+    const defaultEntities = [
+      { id: "DIR-04", type: "DIRECTORATE", wilaya: "04", code: "DIR-04-7777", email: "djs04@mjs.gov.dz", name: "مديرية الشباب والرياضة — ولاية أم البواقي", active: true },
+      { id: "DJS-04", type: "BUREAU", wilaya: "04", code: "DJS-04-8821", email: "bureau04@mjs.gov.dz", name: "مكتب الجمعيات والأنشطة — أم البواقي", active: true },
+      { id: "INS-04", type: "INSPECTION", wilaya: "04", code: "INS-04-5555", email: "inspection04@mjs.gov.dz", name: "المفتشية الولائية — أم البواقي", active: true },
+      { id: "DIR-16", type: "DIRECTORATE", wilaya: "16", code: "DIR-16-7777", email: "djs16@mjs.gov.dz", name: "مديرية الشباب والرياضة — ولاية الجزائر", active: true },
+      { id: "DJS-16", type: "BUREAU", wilaya: "16", code: "DJS-16-8821", email: "bureau16@mjs.gov.dz", name: "مكتب الجمعيات والأنشطة — الجزائر", active: true },
+      { id: "INS-16", type: "INSPECTION", wilaya: "16", code: "INS-16-5555", email: "inspection16@mjs.gov.dz", name: "المفتشية الولائية — الجزائر", active: true }
+    ];
+
+    const defaultDirectorates = window.AT_CONST.PILOT_WILAYAS.map(([w, name]) => ({
+      wilaya: w, name: `مديرية الشباب والرياضة لولاية ${name}`
+    }));
+
+    return {
+      schemaVersion: 2,
+      meta: {
+        schemaVersion: 2,
+        rev: 1,
+        updatedAt: new Date().toISOString(),
+        originDevice: U.getDeviceId(),
+        actor: "system",
+        modelName: "نظام موحد خالي (بدون معطيات)"
+      },
+      settings: window.AT_PERMS.DEFAULT_SETTINGS,
+      permissions: window.AT_PERMS.cloneDefaults(),
+      accounts: defaultAccounts,
+      entities: defaultEntities,
+      directorates: defaultDirectorates,
+      representatives: [],
       associations: [],
       dossiers: [],
       candidates: [],
       appeals: [],
       results: [],
       archive: [],
-      representatives: [],
-      inboxAttachments: [],
+      fieldReports: [],
       files: [],
       notifications: [],
-      auditLogs: [],
-      pendingQueue: [],
-      settings: { ...window.AT_PERMS.DEFAULT_SETTINGS },
-      permissions: window.AT_PERMS.cloneDefaults(),
-      meta: { rev: 1, updatedAt: new Date().toISOString(), originDevice: "local" }
+      auditLogs: []
     };
-
-    S.accounts.push(
-      { username: "admin", code: "ADMIN-2026", role: "ADMIN-ALL", wilaya: "00", name: "الاختبار الشامل (Admin)" },
-      { username: "MJS-MINISTER", code: "MIN-2026-9999", role: "MJS-MINISTER", wilaya: "00", name: "وزير الرياضة" },
-      { username: "MJS-ADMIN", code: "MJS-2026-1111", role: "MJS-ADMIN", wilaya: "00", name: "الإدارة المركزية لوزارة الرياضة" }
-    );
-
-    const addEntity = (type, wilaya, name, email, username, code) => {
-      const id = `ENT-${type}-${wilaya}`;
-      S.entities.push({ id, type, wilaya, name, email, username, code, active: true, createdAt: today() });
-      S.accounts.push({ username, code, role: window.AT_CONST.ENTITY_TYPES[type].role, wilaya, name, entityId: id });
-      return id;
-    };
-
-    const levels = ["بلدية", "ولائية", "رابطة"];
-    const sts = ["نشطة", "نشطة", "نشطة", "متوقفة", "معاقبة"];
-    const gaT = ["AGO", "AGEx", "AGE"];
-    const gaS = ["HELD", "APPROVED", "PENDING", "POSTPONED"];
-    const counts = [5, 4, 3, 3, 3, 3, 3, 3, 3, 2];
-    const seedWilayas = [...window.AT_CONST.DZ_WILAYAS_58, ...window.AT_CONST.DZ_WILAYAS_EXTENDED]
-      .map(label => [label.slice(0, 2), label.slice(3)]);
-
-    seedWilayas.forEach(([w, n], wi) => {
-      S.directorates.push({ id: `DIR-${w}`, wilaya: w, name: n, email: `djs.${w}@sports.gov.dz` });
-      addEntity("DIRECTORATE", w, `مدير الشباب والرياضة لولاية ${n}`, `djs.${w}@sports.gov.dz`, `DJS-${w}-DIRECTOR`, `DIR-${w}-7777`);
-      addEntity("BUREAU", w, `مكتب الجمعيات لولاية ${n}`, `bureau.${w}@sports.gov.dz`, `DJS-${w}-BUREAU`, `DJS-${w}-8821`);
-      addEntity("INSPECTION", w, `المفتشية لولاية ${n}`, `inspection.${w}@sports.gov.dz`, `INS-${w}`, `INS-${w}-5555`);
-
-      const associationCount = counts[wi] || (2 + (wi % 3));
-      for (let c = 1; c <= associationCount; c++) {
-        const nn = String(c).padStart(2, "0");
-        const id = `club-${w}-${nn}`;
-        const clubName = c === 1 ? `النادي الرياضي الهاوي ${n} 01` : `جمعية شباب ${n} ${nn}`;
-        const status = sts[(wi + c) % 5];
-        const code = id === "club-04-01" ? "CLB04-DEMO" : genCode(`CLB${w}`);
-
-        S.associations.push({
-          id, wilaya: w, name: clubName, level: levels[(wi + c) % 3],
-          accreditation: `${w}/2026/${nn}`, accessCode: code,
-          email: `${id}@associatech.dz`, status, driveAttachments: []
-        });
-
-        // أعضاء متنوعون: مكتب تنفيذي + جمعية عامة + حاضرون دون تصويت (مدرب / طبيب / ممثل الأنصار)
-        const members = Array.from({ length: 11 }, (_, i) => {
-          if (i < 5) {
-            return {
-              name: `${clubName} - عضو تنفيذي ${i + 1}`,
-              nin: i === 0 && (id === "club-04-01" || id === "club-16-01")
-                ? "19850401000123456" // حالة تعدد عهدات تجريبية للرصد
-                : `100${w}198${c}0000000${i + 1}`,
-              category: "EXECUTIVE",
-              position: window.AT_CONST.EXEC_TITLES[i],
-              paid: i < 4
-            };
-          }
-          if (i < 9) {
-            return {
-              name: `${clubName} - منخرط ${i + 1}`,
-              nin: `100${w}199${c}0000000${i + 1}`,
-              category: "GENERAL",
-              position: "عضو جمعية عامة",
-              paid: i < 8
-            };
-          }
-          const nonVotingTitles = ["مدرب", "طبيب الفريق", "ممثل الأنصار"];
-          return {
-            name: `${clubName} - ${nonVotingTitles[i - 9]}`,
-            nin: `100${w}197${c}0000000${i + 1}`,
-            category: "NON_VOTING",
-            position: nonVotingTitles[i - 9],
-            paid: true
-          };
-        });
-
-        const type = (id === "club-04-02") ? "AGE" : gaT[(wi + c) % 3];
-        const st = (id === "club-04-02") ? "APPROVED" : gaS[(wi + c) % 4];
-        const dossierId = `DOS-${id}`;
-
-        const dossierAttachments = [
-          { id: `ATT-${id}-REQ`, name: `طلب_عقد_الجمعية_${nn}.pdf`, source: "APP", category: "طلب جمعية عامة", size: 185000, date: `2026-12-01` },
-          { id: `ATT-${id}-MOR`, name: `التقرير_الأدبي_${nn}.pdf`, source: "APP", category: "التقرير الأدبي", size: 240000, date: `2026-12-01` },
-          { id: `ATT-${id}-FIN`, name: `التقرير_المالي_محافظ_الحسابات_${nn}.pdf`, source: "APP", category: "التقرير المالي", size: 310000, date: `2026-12-01` }
-        ];
-
-        const dossierAgenda = [...(window.AT_CONST.MANDATORY_AGENDA_DEFAULTS[type] || [])];
-        const attendanceSheet = members.map((m, idx) => ({
-          num: String(idx + 1).padStart(2, "0"),
-          name: m.name,
-          position: m.position,
-          idNumber: m.nin,
-          category: m.category,
-          signed: idx < 7
-        }));
-
-        const voteItems = dossierAgenda.map((agTitle, agIdx) => ({
-          title: agTitle,
-          yes: agIdx === 0 ? 7 : 6,
-          no: agIdx === 0 ? 0 : 1,
-          abstain: 0,
-          unanimous: agIdx === 0,
-          excludeExecNote: agIdx === 0 ? "(عدم تصويت أعضاء المكتب في الشق الأدبي/المالي عند الاقتضاء)" : ""
-        }));
-
-        const voteCodesSheet = Array.from({ length: 7 }, (_, vi) => {
-          const code = `VT-${w}${nn}-${String(vi + 1).padStart(2, "0")}${String.fromCharCode(65 + ((wi + c + vi) % 26))}${(vi + 3) % 9}`;
-          const choices = {};
-          voteItems.forEach((vItem, vIdx) => {
-            choices[vItem.title] = (vIdx > 0 && vi === 6) ? "لا" : "نعم";
-          });
-          return {
-            voteCode: code,
-            method: type === "AGE" ? "اقتراع سري إلكتروني" : "تصويت إلكتروني بالرمز",
-            recordedAt: `16:${String(25 + vi * 3).padStart(2, "0")}:14`,
-            choices
-          };
-        });
-
-        const repNameAuto = (st === "APPROVED" || st === "HELD") ? `ممثل المديرية ${w}` : "";
-        const meetingDate = `2026-12-${String(5 + ((wi + c) % 20)).padStart(2, "0")}`;
-        const secondDate = new Date(`${meetingDate}T00:00:00`);
-        secondDate.setDate(secondDate.getDate() + 8);
-        const secondDateText = `${secondDate.getFullYear()}-${String(secondDate.getMonth() + 1).padStart(2, "0")}-${String(secondDate.getDate()).padStart(2, "0")}`;
-
-        S.dossiers.push({
-          id: dossierId, wilaya: w, assocId: id, assocName: clubName, type, status: st,
-          initialInviteSent: st === "HELD",
-          submittedAt: meetingDate,
-          time: "16:00",
-          place: `دار الشباب - ${n}`,
-          agenda: dossierAgenda,
-          repId: st === "APPROVED" || st === "HELD" ? `REP-${w}-1` : "",
-          repName: repNameAuto,
-          attachments: dossierAttachments,
-          source: "APP",
-          voteItems,
-          attendanceSheet,
-          voteCodesSheet,
-          members,
-          ...(st === "POSTPONED" ? {
-            outcome: (wi + c) % 2 === 0 ? "NO_QUORUM" : "POSTPONED_OTHER",
-            convocationRound: 1,
-            secondConvocationDate: (wi + c) % 2 === 0 ? secondDateText : "",
-            postponedReason: (wi + c) % 2 === 0 ? "لم يكتمل النصاب القانوني" : "تعذر عقد الجلسة لظرف طارئ"
-          } : {})
-        });
-
-        if (st === "POSTPONED" && (wi + c) % 2 === 0) {
-          const nq = {
-            id: `PV-NQ-${id}`, dossierId, documentKind: "NO_QUORUM", wilaya: w, assocId: id,
-            assocName: clubName, type, fiscalYear: "2026", accredited: false,
-            accreditedAt: "", heldAt: meetingDate,
-            place: `دار الشباب - ${n}`, presentCount: 2, totalVotingCount: 8, quorumRequired: 6,
-            presentUnpaidCount: 1, presentNonVotingCount: 1, quorumMet: false,
-            attendanceSheet: members.map((m, idx) => ({ num: String(idx + 1).padStart(2, "0"), name: m.name, position: m.position, idNumber: m.nin, category: m.category, paid: m.paid, signed: idx < 4 })),
-            summary: `محضر إثبات عدم اكتمال النصاب: حضر 2 من المصوتين المسددين، والنصاب المطلوب 6. الجلسة الثانية مبرمجة بتاريخ ${secondDateText} بعد ثمانية أيام.`
-          };
-          S.dossiers[S.dossiers.length - 1].noQuorumReportId = nq.id;
-          S.results.push(nq);
-        }
-
-        if (st === "HELD") {
-          const isAccredited = c % 2 === 1;
-          const heldAtDate = meetingDate;
-          const autoVisa = isAccredited ? `INS-${w}-2026-${c}` : "";
-          const pv = {
-            id: `PV-${id}`, dossierId, wilaya: w, assocId: id, assocName: clubName, type,
-            fiscalYear: "2026",
-            accredited: isAccredited,
-            accreditedAt: isAccredited ? "2026-12-01" : "",
-            heldAt: heldAtDate,
-            startTime: "16:00",
-            endTime: "19:00",
-            repName: repNameAuto || `ممثل المديرية ${w}`,
-            openingNote: `افتتحت الجلسة من طرف رئيس النادي ${members[0].name} مرحباً بالحضور ومذكراً بجدول الأعمال.`,
-            inspectionVisa: autoVisa,
-            visaDate: isAccredited ? "2026-12-01" : "",
-            inspectionNote: isAccredited ? "تم التحقق من المحضر الوارد من التطبيق والوثائق المرفقة والمسلمة." : "",
-            checkedDocs: isAccredited ? window.AT_CONST.MANDATORY_SIX_DOCS.map(d => d.key) : [],
-            subscriptionFee: "1500",
-            place: `دار الشباب - ${n}`,
-            presidentName: members[0].name,
-            presidentNin: members[0].nin,
-            quorumMet: true,
-            presentCount: 7,
-            totalVotingCount: 9,
-            execPresentCount: 4,
-            generalPresentCount: 3,
-            quorumRequired: 6,
-            votingMethod: type === "AGE" ? "الاقتراع السري" : "التصويت بالرمز الإلكتروني",
-            agenda: dossierAgenda,
-            voteItems,
-            attendanceSheet,
-            voteCodesSheet,
-            appSubmittedAt: heldAtDate,
-            appReport: `محضر ميداني مرفوع عبر تطبيق الممثل: حضر 7 من أصل 8 مصوتين مسددين (النصاب المطلوب 6). تمت المصادقة بالأغلبية المطلقة.`,
-            attachments: dossierAttachments,
-            extraFiles: [],
-            summary: `انعقدت الجمعية العامة ${type === "AGE" ? "الانتخابية" : type === "AGEx" ? "الاستثنائية" : "العادية"} لـ ${clubName} بحضور النصاب القانوني.`
-          };
-          S.results.push(pv);
-          if (isAccredited) {
-            S.archive.push({
-              id: `ARC-${id}`,
-              pvId: pv.id,
-              dossierId,
-              wilaya: w,
-              assocId: id,
-              assocName: clubName,
-              type,
-              fiscalYear: pv.fiscalYear,
-              heldAt: heldAtDate,
-              startTime: pv.startTime,
-              endTime: pv.endTime,
-              repName: pv.repName,
-              openingNote: pv.openingNote,
-              accreditedAt: "2026-12-01",
-              inspectionVisa: autoVisa,
-              visaDate: "2026-12-01",
-              presidentName: pv.presidentName,
-              presidentNin: pv.presidentNin,
-              subscriptionFee: pv.subscriptionFee,
-              place: pv.place,
-              presentCount: pv.presentCount,
-              totalVotingCount: pv.totalVotingCount,
-              execPresentCount: pv.execPresentCount,
-              generalPresentCount: pv.generalPresentCount,
-              quorumRequired: pv.quorumRequired,
-              votingMethod: pv.votingMethod,
-              agenda: pv.agenda,
-              voteItems: pv.voteItems,
-              attendanceSheet: pv.attendanceSheet,
-              voteCodesSheet: pv.voteCodesSheet,
-              summary: pv.summary,
-              cleanedAt: "2026-12-01"
-            });
-          }
-        }
-      }
-    });
-
-    S.candidates.push(
-      {
-        id: "CND-1", wilaya: "04", dossierId: "DOS-club-04-01", assocId: "club-04-01",
-        assocName: "النادي الرياضي الهاوي أم البواقي 01", name: "كريم بن علي",
-        nin: "19850401000123456", position: "رئيس الجمعية", status: "APPROVED",
-        decisionNote: "ملف كامل ومطابق للشروط", driveUrl: ""
-      },
-      {
-        id: "CND-2", wilaya: "04", dossierId: "DOS-club-04-02", assocId: "club-04-02",
-        assocName: "جمعية شباب أم البواقي 02", name: "سمير منصوري",
-        nin: "10004198200000004", position: "رئيس الجمعية", status: "REJECTED",
-        decisionNote: "نقص في شهادة السوابق العدلية عند الإيداع", driveUrl: ""
-      },
-      {
-        id: "CND-3", wilaya: "16", dossierId: "DOS-club-16-01", assocId: "club-16-01",
-        assocName: "النادي الرياضي الهاوي الجزائر 01", name: "رشيد بوزيد",
-        nin: "10016198100000003", position: "الأمين العام", status: "PENDING",
-        decisionNote: "", driveUrl: ""
-      }
-    );
-
-    S.appeals.push(
-      {
-        id: "APP-04-1", wilaya: "04", dossierId: "DOS-club-04-02", assocId: "club-04-02",
-        assocName: "جمعية شباب أم البواقي 02", appellant: "سمير منصوري",
-        nin: "10004198200000004", email: "samir.mansouri@associatech.dz",
-        appealType: "CANDIDACY", position: "رئيس الجمعية",
-        subject: "طعن في رفض الترشح لرئاسة الجمعية مع إرفاق الوثيقة المستكملة",
-        status: "PENDING", decisionNote: "", createdAt: today()
-      },
-      {
-        id: "APP-25-1", wilaya: "25", dossierId: "DOS-club-25-01", assocId: "club-25-01",
-        assocName: "النادي الرياضي الهاوي قسنطينة 01", appellant: "فريد بوعلام",
-        nin: "10025198100000002", email: "farid.25@associatech.dz",
-        appealType: "MEMBERSHIP", position: "عضو جمعية عامة",
-        subject: "اعتراض على عدم إدراج العضو في قائمة المنخرطين رغم تسديد الاشتراك",
-        status: "ACCEPTED", decisionNote: "تم التحقق من وصل التسديد وإدراج المعني في قائمة الجمعية العامة", createdAt: today()
-      }
-    );
-
-    S.associations.forEach((assoc, index) => {
-      if (index % 6 !== 0) return;
-      const dossier = S.dossiers.filter(d => d.assocId === assoc.id).slice(-1)[0];
-      const status = ["PENDING", "APPROVED", "REJECTED"][index % 3];
-      S.candidates.push({
-        id: `CND-DEMO-${assoc.wilaya}-${index + 1}`, wilaya: assoc.wilaya, dossierId: dossier?.id || "", assocId: assoc.id,
-        assocName: assoc.name, name: `مترشح تجريبي ${index + 1}`, nin: `198${assoc.wilaya}${String(index + 1).padStart(11, "0")}`,
-        position: index % 2 ? "الأمين العام" : "رئيس الجمعية", status, decisionNote: status === "PENDING" ? "" : "سجل تجريبي لاختبار الحالات", driveUrl: ""
-      });
-      if (index % 12 === 0) {
-        const appealStatus = ["PENDING", "ACCEPTED", "REJECTED"][Math.floor(index / 12) % 3];
-        S.appeals.push({
-          id: `APP-DEMO-${assoc.wilaya}-${index + 1}`, wilaya: assoc.wilaya, dossierId: dossier?.id || "", assocId: assoc.id,
-          assocName: assoc.name, appellant: `طاعن تجريبي ${index + 1}`, nin: `199${assoc.wilaya}${String(index + 1).padStart(11, "0")}`,
-          email: `appeal.${assoc.wilaya}.${index + 1}@sports.gov.dz`, appealType: "CANDIDACY", position: "رئيس الجمعية",
-          subject: "طعن تجريبي لاختبار دورة الترشيحات والطعون", status: appealStatus,
-          decisionNote: appealStatus === "PENDING" ? "" : "قرار تجريبي", createdAt: today()
-        });
-      }
-    });
-
-    S.representatives.push(
-      ...seedWilayas.map(([w, name], wi) => {
-        const proposed = false;
-        return {
-          id: `REP-${w}-1`, wilaya: w, fullName: `ممثل المديرية لولاية ${name}`,
-          nin: `199${w}${String(wi + 1).padStart(11, "0")}`, grade: wi % 2 ? "مفتش رئيسي" : "مفتش شباب ورياضة",
-          email: `rep.${w}@sports.gov.dz`, address: `مديرية الشباب والرياضة — ولاية ${name}`,
-          status: proposed ? "PROPOSED" : "APPROVED", accessCode: proposed ? "" : `REP-${w}-${String(wi + 1).padStart(2, "0")}`,
-          proposalReason: proposed ? "مقترح للتجربة الإدارية" : "", proposedAt: proposed ? today() : ""
-        };
-      })
-    );
-
-    // ضمان وجود مفتشية مستقلة لكل ولاية
-    const allWilayas = [...window.AT_CONST.DZ_WILAYAS_58, ...window.AT_CONST.DZ_WILAYAS_EXTENDED];
-    allWilayas.forEach(label => {
-      const code = label.slice(0, 2);
-      const name = label.slice(3);
-      if (!S.entities.some(e => e.type === "INSPECTION" && e.wilaya === code)) {
-        addEntity("INSPECTION", code, `المفتشية لولاية ${name}`, `inspection.${code}@sports.gov.dz`, `INS-${code}`, `INS-${code}-5555`);
-      }
-    });
-
-    S.auditLogs.push(
-      { id: uid("AUD"), timestamp: "2026-12-01 10:15", wilaya: "04", actor: "مكتب الجمعيات - أم البواقي", action: "رفض ترشح", details: "سمير منصوري: نقص في شهادة السوابق العدلية", sensitive: true },
-      { id: uid("AUD"), timestamp: "2026-12-01 11:00", wilaya: "04", actor: "المفتشية لولاية أم البواقي", action: "اعتماد المفتشية بعد المراقبة", details: "النادي الرياضي الهاوي أم البواقي 01 — INS-04-2026-1", sensitive: false }
-    );
-
-    return S;
   }
 
-  return { build };
+  function buildModel1() {
+    const clean = buildClean();
+    clean.meta.modelName = "النموذج التجريبي 1: الجمعيات والنشاط الميداني";
+
+    clean.associations = [
+      { id: "club-04-01", wilaya: "04", name: "نادي اتحاد أم البواقي لكرة القدم", level: "بلدية", accreditation: "2021/04/102", email: "champdetirainmlila@gmail.com", status: "نشطة", accessCode: "CLB04-102" },
+      { id: "club-04-02", wilaya: "04", name: "جمعية أمل عين مليلة للجمباز", level: "بلدية", accreditation: "2020/04/205", email: "popip0001000@gmail.com", status: "نشطة", accessCode: "CLB04-205" },
+      { id: "club-16-01", wilaya: "16", name: "نادي مولودية الجزائر للسباحة", level: "ولائية", accreditation: "2019/16/088", email: "mca.swimming@gmail.com", status: "نشطة", accessCode: "CLB16-088" },
+      { id: "club-25-01", wilaya: "25", name: "رابطة قسنطينة للشطرنج", level: "رابطة", accreditation: "2018/25/301", email: "chess.constantine@gmail.com", status: "نشطة", accessCode: "CLB25-301" }
+    ];
+
+    clean.accounts.push(
+      { username: "club-04-01", code: "CLB04-102", role: "CLUB", wilaya: "04", name: "نادي اتحاد أم البواقي", assocId: "club-04-01" },
+      { username: "club-04-02", code: "CLB04-205", role: "CLUB", wilaya: "04", name: "جمعية أمل عين مليلة", assocId: "club-04-02" }
+    );
+
+    clean.dossiers = [
+      {
+        id: "DOS-04-01", wilaya: "04", assocId: "club-04-01", assocName: "نادي اتحاد أم البواقي لكرة القدم",
+        type: "AGO", status: "APPROVED", submittedAt: U.today(), time: "09:30", place: "القاعة المتعددة الرياضات أم البواقي",
+        repName: "الأستاذ رشيد المفتش", repId: "INS-04",
+        agenda: ["المصادقة على التقرير الأدبي", "المصادقة على التقرير المالي", "برنامج النشاط السنوي"],
+        members: [
+          { name: "عمر بن بلقاسم", nin: "1985040100011111", category: "EXECUTIVE", position: "رئيس الجمعية", paid: true },
+          { name: "كمال زروقي", nin: "1988040100022222", category: "EXECUTIVE", position: "الأمين العام", paid: true },
+          { name: "سليم مدرب", nin: "1980040100033333", category: "NON_VOTING", position: "مدرب الفئات", paid: true }
+        ]
+      }
+    ];
+
+    clean.auditLogs = [
+      { id: "LOG-M1-01", timestamp: U.nowStr(), wilaya: "04", actor: "ADMIN-ALL", action: "تنصيب النموذج التجريبي 1", details: "تم تحميل نموذج الجمعيات والنشاط الميداني" }
+    ];
+
+    return clean;
+  }
+
+  function buildModel2() {
+    const clean = buildClean();
+    clean.meta.modelName = "النموذج التجريبي 2: الجمعيات الانتخابية والطعون وتعدد العهدات";
+
+    clean.associations = [
+      { id: "club-04-01", wilaya: "04", name: "نادي اتحاد أم البواقي لكرة القدم", level: "بلدية", accreditation: "2021/04/102", email: "champdetirainmlila@gmail.com", status: "نشطة", accessCode: "CLB04-102", executiveBoardStatus: "RESIGNATION_REQUIRED", electionRequired: true },
+      { id: "club-16-02", wilaya: "16", name: "جمعية شباب بلوزداد للكرة الطائرة", level: "بلدية", accreditation: "2022/16/404", email: "crb.vball@gmail.com", status: "نشطة", accessCode: "CLB16-404" },
+      { id: "club-31-01", wilaya: "31", name: "جمعية رائد وهران للملاكمة", level: "ولائية", accreditation: "2020/31/505", email: "boxing.oran@gmail.com", status: "نشطة", accessCode: "CLB31-505" }
+    ];
+
+    clean.accounts.push(
+      { username: "club-04-01", code: "CLB04-102", role: "CLUB", wilaya: "04", name: "نادي اتحاد أم البواقي", assocId: "club-04-01" },
+      { username: "club-16-02", code: "CLB16-404", role: "CLUB", wilaya: "16", name: "جمعية شباب بلوزداد", assocId: "club-16-02" }
+    );
+
+    clean.dossiers = [
+      {
+        id: "DOS-04-AGE", wilaya: "04", assocId: "club-04-01", assocName: "نادي اتحاد أم البواقي لكرة القدم",
+        type: "AGE", status: "APPROVED", submittedAt: U.today(), time: "10:00", place: "مقر ولاية أم البواقي",
+        repName: "ممثل مديرية الشباب والرياضة", repId: "DJS-04",
+        agenda: ["حصيلة العهدة المنتهية", "تنصيب لجنة الترشيحات والطعون", "انتخاب رئيس وأعضاء المكتب التنفيذي"],
+        members: [
+          { name: "جمال الدين العابي", nin: "1975040100099999", category: "EXECUTIVE", position: "رئيس الجمعية", paid: true },
+          { name: "فوزي قاسمي", nin: "1982040100088888", category: "EXECUTIVE", position: "عضو مكتب تنفيذي", paid: true },
+          { name: "عبد القادر مسعودي", nin: "1990040100077777", category: "GENERAL", position: "عضو جمعية عامة", paid: true }
+        ]
+      }
+    ];
+
+    clean.candidates = [
+      {
+        id: "CND-01", wilaya: "04", dossierId: "DOS-04-AGE", assocId: "club-04-01", assocName: "نادي اتحاد أم البواقي لكرة القدم",
+        name: "عبد القادر مسعودي", nin: "1990040100077777", position: "عضو مكتب تنفيذي", status: "APPROVED",
+        decisionNote: "ملف مستوفٍ للشروط القانونية"
+      }
+    ];
+
+    clean.appeals = [
+      {
+        id: "APP-01", wilaya: "04", dossierId: "DOS-04-AGE", assocId: "club-04-01", assocName: "نادي اتحاد أم البواقي لكرة القدم",
+        appellant: "جمال الدين العابي", nin: "1975040100099999", email: "djaghalifateh@gmail.com", appealType: "CANDIDACY", position: "رئيس الجمعية",
+        subject: "طعن محال فوراً للمدير في قرار لجنة الترشيحات الأولية", status: "PENDING", decisionNote: "", createdAt: U.today()
+      }
+    ];
+
+    clean.auditLogs = [
+      { id: "LOG-M2-01", timestamp: U.nowStr(), wilaya: "04", actor: "ADMIN-ALL", action: "تنصيب النموذج التجريبي 2", details: "تم تحميل نموذج الجمعيات الانتخابية والطعون وتعدد العهدات" }
+    ];
+
+    return clean;
+  }
+
+  function buildModel3() {
+    const clean = buildClean();
+    clean.meta.modelName = "النموذج التجريبي 3: التغطية الوطنية والمفتشية والأرشيف الشامل";
+
+    clean.associations = [
+      { id: "club-04-01", wilaya: "04", name: "نادي اتحاد أم البواقي لكرة القدم", level: "بلدية", accreditation: "2021/04/102", email: "champdetirainmlila@gmail.com", status: "نشطة", accessCode: "CLB04-102" },
+      { id: "club-16-01", wilaya: "16", name: "نادي مولودية الجزائر للسباحة", level: "ولائية", accreditation: "2019/16/088", email: "mca.swimming@gmail.com", status: "نشطة", accessCode: "CLB16-088" },
+      { id: "club-25-01", wilaya: "25", name: "رابطة قسنطينة للشطرنج", level: "رابطة", accreditation: "2018/25/301", email: "chess.constantine@gmail.com", status: "نشطة", accessCode: "CLB25-301" },
+      { id: "club-31-01", wilaya: "31", name: "جمعية رائد وهران للملاكمة", level: "ولائية", accreditation: "2020/31/505", email: "boxing.oran@gmail.com", status: "نشطة", accessCode: "CLB31-505" }
+    ];
+
+    clean.archive = [
+      {
+        id: "ARC-04-2025", pvId: "PV-04-2025", dossierId: "DOS-04-2025", wilaya: "04", assocId: "club-04-01", assocName: "نادي اتحاد أم البواقي لكرة القدم",
+        documentKind: "PV", outcome: "APPROVED_BY_MAJORITY", type: "AGO", fiscalYear: "2025", heldAt: "2025-03-15",
+        startTime: "09:30", endTime: "12:30", repName: "الأستاذ رشيد المفتش", inspectionVisa: "INSP-04-2025-0012", visaDate: "2025-03-18",
+        inspectedBy: "المفتشية الولائية — أم البواقي", presidentName: "عمر بن بلقاسم", presidentNin: "1985040100011111", subscriptionFee: "1500",
+        presentCount: 22, quorumRequired: 15, totalVotingCount: 22, votingMethod: "التصويت الإلكتروني بالرمز",
+        summary: "انعقدت الجمعية العامة العادية المصادقة على التقرير الأدبي والمالي لعام 2025 بالأغلبية المطلقة وتم الاعتماد النهائي من المفتشية."
+      },
+      {
+        id: "ARC-16-2025", pvId: "PV-16-2025", dossierId: "DOS-16-2025", wilaya: "16", assocId: "club-16-01", assocName: "نادي مولودية الجزائر للسباحة",
+        documentKind: "PV", outcome: "APPROVED_BY_MAJORITY", type: "AGO", fiscalYear: "2025", heldAt: "2025-02-10",
+        startTime: "14:00", endTime: "17:00", repName: "مفتشية ولاية الجزائر", inspectionVisa: "INSP-16-2025-0088", visaDate: "2025-02-12",
+        inspectedBy: "المفتشية الولائية — الجزائر", presidentName: "مراد محي الدين", presidentNin: "1978160100033333", subscriptionFee: "2000",
+        presentCount: 35, quorumRequired: 24, totalVotingCount: 35, votingMethod: "التصويت العلني",
+        summary: "اعتماد نتائج التقرير الأدبي والمالي والميزانية التقديرية لنادي مولودية الجزائر للسباحة."
+      }
+    ];
+
+    clean.auditLogs = [
+      { id: "LOG-M3-01", timestamp: U.nowStr(), wilaya: "00", actor: "ADMIN-ALL", action: "تنصيب النموذج التجريبي 3", details: "تم تحميل نموذج التغطية الوطنية والمفتشية الشاملة والأرشيف" }
+    ];
+
+    return clean;
+  }
+
+  function build(modelIndex = 0) {
+    if (modelIndex === 1) return buildModel1();
+    if (modelIndex === 2) return buildModel2();
+    if (modelIndex === 3) return buildModel3();
+    return buildClean();
+  }
+
+  return {
+    buildClean,
+    buildModel1,
+    buildModel2,
+    buildModel3,
+    build
+  };
 })();

@@ -18,7 +18,7 @@
     <div class="login-card">
       <div class="login-brand">
         <img src="assets/logo.jpg" alt="AssociaTech-DZ">
-        <p class="small muted" id="loginTagline" style="margin-top:12px">منصة تجريبية محلية لرقمنة وتسيير الجمعيات الرياضية — نسخة اختبار وبحث</p>
+        <p class="small muted" id="loginTagline" style="margin-top:12px">البوابة الرقمية الموحدة لرقمنة وتسيير الجمعيات الرياضية والجمعيات العامة</p>
       </div>
       <div class="login-form">
         <h2>تسجيل الدخول</h2>
@@ -34,7 +34,7 @@
         <div class="demo">
           <div class="demo-actions">
             <button class="btn btn-sm btn-blue" type="button" id="toggleDemoBtn" onclick="App.toggleDemoCodes()"><i class="fas fa-key"></i> إظهار أكواد الدخول التجريبية</button>
-            <button class="btn btn-sm btn-danger" type="button" onclick="App.resetDemo()"><i class="fas fa-rotate"></i> إعادة تهيئة البيانات</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="App.resetDemo()"><i class="fas fa-rotate"></i> مسح البيانات والتهيئة النظيفة</button>
           </div>
           <div id="demoBox" class="hidden" style="margin-top:10px">
             <div class="demo-t"><i class="fas fa-hand-pointer"></i> اضغط على أي كود ليُملأ تلقائياً ويتم الدخول فوراً:</div>
@@ -51,14 +51,14 @@
       <div class="brand">
         <button type="button" class="menu-btn" id="menuToggleBtn" onclick="App.toggleSidebar()" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar"><i class="fas fa-bars"></i></button>
         <img src="assets/logo.jpg" alt="">
-        <div><b id="headerAppName">AssociaTech-DZ</b><span id="headerSubtitle">البوابة التجريبية الموحدة للتسيير والرقابة</span></div>
+        <div><b id="headerAppName">AssociaTech-DZ</b><span id="headerSubtitle">البوابة الرقمية الموحدة للتسيير والرقابة</span></div>
       </div>
       <div class="top-actions">
         <div class="search-box">
           <input id="globalSearch" aria-label="بحث شامل" placeholder="بحث: جمعية، عضو، NIN، ملف…">
           <i class="fas fa-search"></i>
         </div>
-        <button type="button" class="cloud cloud-btn" id="cloudStatus" onclick="AT_SYNC.openSyncQueueModal()" title="حالة المزامنة وطابور العمليات">🟠 محلي</button>
+        <button type="button" class="cloud cloud-btn" id="cloudStatus" onclick="AT_SYNC.openSyncQueueModal()" title="حالة المزامنة وطابور العمليات">🟢 متزامن</button>
         <button type="button" class="btn btn-sm top-btn" id="themeToggleBtn" onclick="UI.toggleTheme()" aria-pressed="false" title="تبديل الوضع الليلي"><i class="fas fa-moon"></i></button>
         <div class="user-badge">
           <div class="avatar" id="userAvatar">AD</div>
@@ -73,7 +73,7 @@
       <aside class="sidebar" id="sidebar" aria-label="التنقل الرئيسي"></aside>
       <main class="main" id="mainContent"></main>
     </div>
-    <footer class="footer" id="appFooter">AssociaTech-DZ © 2026 — منصة تجريبية محلية لتسيير الجمعيات الرياضية</footer>
+    <footer class="footer" id="appFooter">AssociaTech-DZ © 2026 — البوابة الرقمية الموحدة للتسيير والرقابة</footer>
   </div>
 
   <!-- ============ النوافذ المنبثقة والتنبيهات ============ -->

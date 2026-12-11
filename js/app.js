@@ -211,11 +211,8 @@ window.App = (() => {
   }
 
   async function resetDemo() {
-    if (!confirm("سيتم استبدال كل البيانات بالبيانات التجريبية الأولية. متابعة؟")) return;
-    window.state = S.normalize(window.AT_SEED.build());
-    S.persistLocal();
-    await window.AT_SYNC.flushSessionChanges(true);
-    window.UI.toast("تمت إعادة تهيئة البيانات التجريبية.", "ok");
+    if (!confirm("سيتم مسح كافّة المعطيات والأرشيف والرجوع إلى النظام النظيف الخالي تماماً. متابعة؟")) return;
+    await window.AT_FLOWS.clearDemoData();
     if (window.currentUser) logout();
   }
 
@@ -359,7 +356,6 @@ window.App = (() => {
       if (!window.currentUser) return;
       renderSidebar();
       if (evt?.source === "remote") {
-        // تجنّب إعادة الرسم الكامل أثناء الكتابة داخل حقول البحث أو النماذج
         const active = document.activeElement;
         const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT");
         if (!isTyping) {

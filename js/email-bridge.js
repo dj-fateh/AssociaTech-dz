@@ -17,7 +17,6 @@ window.AT_MAIL = (() => {
     return (s.mailMode === "perEntity" && target?.email) ? target.email : (s.centralEmail || window.AT_CONFIG.centralEmail);
   }
 
-  /* إرسال صريح يتطلب استجابة JSON مؤكدة من Apps Script (بدون no-cors الوهمي) */
   async function bridgePost(payload) {
     const s = settings();
     const url = s.bridgeUrl || window.AT_CONFIG.bridgeUrl;
@@ -78,7 +77,6 @@ window.AT_MAIL = (() => {
     });
   }
 
-  /* IndexedDB للتخزين المحلي السريع للملفات الثنائية دون إثقال السحابة */
   const idb = () => new Promise((res, rej) => {
     const r = indexedDB.open("atdz_files", 1);
     r.onupgradeneeded = () => {
@@ -257,7 +255,6 @@ window.AT_MAIL = (() => {
       lastError: ""
     };
 
-    // حفظ الملف الثنائي محلياً في IndexedDB وعدم تخزين dataBase64 داخل السحابة
     await idbPut(meta.id, file);
     window.UI.toast("جارٍ رفع الملف إلى Google Drive وإرساله عبر الجسر…");
     await deliver(meta, file);
@@ -417,7 +414,6 @@ window.AT_MAIL = (() => {
     window.App.render();
   }
 
-  /* استخراج معزز لوسوم [CAND:رقم_الملف] / [APPEAL:رقم_الملف] و NIN وحالة التحقق */
   function parseInboundItem(item) {
     const subj = String(item.subject || "");
     const body = String(item.body || "");
@@ -475,7 +471,7 @@ window.AT_MAIL = (() => {
       fields: [
         { id: "name", label: "الاسم الكامل", value: item[nameKey] || "", required: true },
         { id: "nin", label: "رقم التعريف الوطني (NIN)", value: item.nin === "غير مرفق" ? "" : (item.nin || ""), required: true },
-        { id: "pos", label: "المنصب / الصفة", value: item.position || "رئيس الجمعية", required: true }
+        { id: "pos", label: "المنصب / الصفة", type: "select", options: window.AT_CONST.CANDIDACY_POSITIONS.map(t => [t, t]), value: item.position || "رئيس الجمعية", required: true }
       ]
     });
     if (!v) return;

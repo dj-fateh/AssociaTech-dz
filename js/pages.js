@@ -7,7 +7,7 @@ window.AT_PAGES = (() => {
 
   let assembliesViewMode = "table";
   let calendarMonth = "2026-12";
-  let directorScope = "local"; // local | national (لمدير الشباب والرياضة)
+  let directorScope = "local";
   let selectedOverviewCard = null;
   let assocQ = "";
   let archiveQ = "";
@@ -149,7 +149,6 @@ window.AT_PAGES = (() => {
     </div>`;
   }
 
-  /* تقويم سطح المكتب + قائمة أسبوعية قابلة للطي على الجوال */
   function toggleCalGroup(btn) {
     if (!btn) return;
     const expanded = btn.getAttribute("aria-expanded") === "true";
@@ -233,7 +232,6 @@ window.AT_PAGES = (() => {
     `;
   }
 
-  /* دوال الجداول القابلة للتحديث الجزئي */
   function buildAssocRows(queryText) {
     const q = String(queryText || "").trim().toLowerCase();
     return window.App.vis(window.state.associations)
@@ -288,7 +286,7 @@ window.AT_PAGES = (() => {
         <td><i class="fas fa-${icon(f.mime)}" style="color:var(--primary-2)"></i> <b>${U.esc(U.maskSensitiveText(f.name))}</b><div class="small muted">${U.esc(U.maskSensitiveText(f.subject))}</div></td>
         <td>${U.esc(f.category)}</td>
         <td>${U.esc(U.maskSensitiveText(f.fromName))}${f.source === "EMAIL" ? " " + U.badge("بريد وارد", "info") : ""}${needsReview ? " " + U.badge("بحاجة لمراجعة", "warn") : ""}</td>
-        <td>${U.esc(U.maskSensitiveText(f.toLabel))}</td>
+        <td>${U.esc(f.toLabel)}</td>
         <td class="small">${U.esc(f.createdAt)}<br>${U.fmtSize(f.size)}</td>
         <td>${U.badge(sl, sc)}${f.lastError ? `<div class="small muted">${U.esc(U.maskSensitiveText(f.lastError))}</div>` : ""}</td>
         <td><div class="row-actions">
@@ -357,9 +355,15 @@ window.AT_PAGES = (() => {
       };
 
       const demoActions = P.hasPerm("settings.manage")
-        ? `<button type="button" class="btn btn-blue" onclick="AT_FLOWS.installDemoModel()"><i class="fas fa-database"></i> تحميل نموذج تجربة موسع</button>${window.state.meta?.demoModel ? `<button type="button" class="btn" onclick="AT_FLOWS.restorePreviousModel()">استعادة البيانات السابقة</button>` : ""}`
+        ? `<div class="toolbar" style="margin:0">
+             <button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.installDemoModel(1)"><i class="fas fa-database"></i> نموذج 1: الجمعيات والنشاط</button>
+             <button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.installDemoModel(2)"><i class="fas fa-vote-yea"></i> نموذج 2: الانتخابات والطعون</button>
+             <button type="button" class="btn btn-sm btn-blue" onclick="AT_FLOWS.installDemoModel(3)"><i class="fas fa-globe"></i> نموذج 3: المفتشية والتغطية الوطنية</button>
+             <button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.clearDemoData()"><i class="fas fa-trash"></i> تهيئة نظيفة (مسح البيانات)</button>
+           </div>`
         : "";
-      return window.UI.head("نظرة عامة", `النطاق المعروض: ${useNational ? "المستوى الوطني" : "المستوى الولائي"} — الجهة: ${U.roleLabel(window.App.role(), window.currentUser?.wilaya)}`, demoActions)
+
+      return window.UI.head("نظرة عامة", `النموذج المعتمد: ${U.esc(window.state.meta?.modelName || "نظام خالي")} — الجهة: ${U.roleLabel(window.App.role(), window.currentUser?.wilaya)}`, demoActions)
         + dirSplitter
         + (roleMeta?.readOnly ? `<div class="alert alert-info"><i class="fas fa-eye"></i> <b>وضع الرقابة العليا (للقراءة فقط):</b> اضغط على أي بطاقة لعرض تفاصيلها وجداولها مرتبة حسب الولايات.</div>` : "")
         + (window.App.role() === "INSPECTION" ? `<div class="alert alert-info"><i class="fas fa-clipboard-check"></i> <b>فضاء ${U.esc(U.roleLabel("INSPECTION", window.currentUser?.wilaya))}:</b> مطابقة الوثائق والاعتماد النهائي للمحاضر وتوليد التأشيرة الأوتوماتيكية ورمز QR.</div>` : "")
@@ -466,7 +470,7 @@ window.AT_PAGES = (() => {
       });
 
       const headerActions = `
-        <div class="row-actions">
+        <div class="toolbar" style="margin:0">
           <button type="button" class="btn btn-sm ${assembliesViewMode === "table" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('table')"><i class="fas fa-table"></i> جدول</button>
           <button type="button" class="btn btn-sm ${assembliesViewMode === "calendar" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('calendar')"><i class="fas fa-calendar-days"></i> تقويم</button>
           ${P.hasPerm("ga.request") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.requestGA()"><i class="fas fa-plus"></i> طلب جمعية عامة</button>` : ""}
@@ -652,14 +656,21 @@ window.AT_PAGES = (() => {
         }
         if (target.startsWith("ASSOC:")) return target.slice(6) === u.assocId || target.slice(6) === u.entityId;
         if (target === "ASSOCIATIONS") return window.App.role() === "CLUB";
-        if (target === "MEMBERS") return window.App.role() === "CLUB";
-        return target === u.wilaya || target === `W:${u.wilaya}`;
+        return true;
       });
+
+      const rows = mine.map(n => `<tr>
+        <td class="small">${U.esc(n.sentAt)}</td>
+        <td><b>${U.esc(n.title)}</b></td>
+        <td>${U.esc(n.body)}</td>
+        <td>${U.esc(n.by)}</td>
+      </tr>`);
+
       return window.UI.head(
-        "الإشعارات",
-        "كل التنبيهات الإدارية وقرارات الطعون تصل هنا وعبر البريد.",
-        P.hasPerm("notices.send") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.sendNotice()"><i class="fas fa-paper-plane"></i> إشعار جديد</button>` : ""
-      ) + `<div class="panel">${mine.length ? mine.map(n => `<div class="alert alert-info"><b>${U.esc(U.maskSensitiveText(n.title))}</b> <span class="small muted">— ${U.esc(n.sentAt)} • ${U.esc(n.by || "")}</span><br>${U.esc(U.maskSensitiveText(n.body))}</div>`).join("") : `<div class="empty">لا توجد إشعارات.</div>`}</div>`;
+        "مركز الإشعارات والتنبيهات",
+        "التنبيهات الفورية الصادرة عن النظام أو الجهات الوصية.",
+        P.hasPerm("notices.send") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.sendGlobalNotice()"><i class="fas fa-paper-plane"></i> إرسال إشعار جماعي</button>` : ""
+      ) + `<div class="panel">${window.UI.table(["التاريخ والوقت", "العنوان", "نص الإشعار", "المصدر"], rows, "لا توجد إشعارات.")}</div>`;
     },
 
     files() {
@@ -679,7 +690,7 @@ window.AT_PAGES = (() => {
              ${window.AT_CONST.FILE_CATS.map(c => `<option value="${U.esc(c)}" ${c === filesC ? "selected" : ""}>${U.esc(c)}</option>`).join("")}
            </select>
          </div>
-         <div class="panel" id="filesTableRegion">${window.UI.table(["الملف", "التصنيف", "من", "إلى", "التاريخ والحجم", "الحالة", "إجراءات"], rows, "لا توجد ملفات مطابقة.")}</div>`;
+         <div class="panel" id="filesTableRegion">${window.UI.table(["الملف", "التصنيف", "من", "إلى", "التاريخ والحجم", "الحالة", "إجراءات"], rows)}</div>`;
     }
   };
 
@@ -688,20 +699,13 @@ window.AT_PAGES = (() => {
     setAssembliesView,
     setCalendarMonth,
     setDirectorScope,
-    selectOverviewCard,
     getOverviewScope,
+    getOverviewDatasets,
+    selectOverviewCard,
     toggleCalGroup,
     filterAssocs,
     filterArchive,
     setFilesQ,
-    setFilesC,
-    resetViewState: () => {
-      selectedOverviewCard = null;
-      directorScope = "local";
-      assocQ = "";
-      archiveQ = "";
-      filesQ = "";
-      filesC = "";
-    }
+    setFilesC
   };
 })();

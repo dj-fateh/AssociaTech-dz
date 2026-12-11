@@ -5,11 +5,36 @@ window.AT_ADMIN_PAGES = (() => {
   const S = window.AT_STATE;
   const M = window.AT_MAIL;
 
-  let settingsTab = "general"; // general | permissions | bridge
+  let settingsTab = "general";
   let logsSensitiveOnly = false;
 
   function renderGeneralSettingsTab(s) {
     return `
+      <div class="panel">
+        <h3>تنصيب وتبديل النماذج التجريبية الموسعة (On-Demand Model Switcher)</h3>
+        <div class="alert alert-info">
+          <b>تنبيه هام للتبديل بين النماذج:</b> عند اختيار نموذج جديد، تقوم المنصة بحذف أسر معطيات النموذج السابق وتثبيت المعطيات الجديدة نظيفة مع نقلها فوراً إلى Realtime Database. تُحفظ النماذج دائماً في النظام بحيث يمكن للأدمن التبديل بينها في أي وقت دون حظر.
+        </div>
+        <div class="cards" style="margin-bottom:14px">
+          <div class="stat clickable blue" onclick="AT_FLOWS.installDemoModel(1)">
+            <b>النموذج 1</b>
+            <span>الجمعيات والنشاط الميداني (10 ولايات)</span>
+          </div>
+          <div class="stat clickable warn" onclick="AT_FLOWS.installDemoModel(2)">
+            <b>النموذج 2</b>
+            <span>الجمعيات الانتخابية والطعون وتعدد العهدات</span>
+          </div>
+          <div class="stat clickable purple" onclick="AT_FLOWS.installDemoModel(3)">
+            <b>النموذج 3</b>
+            <span>التغطية الوطنية الشاملة والأرشيف</span>
+          </div>
+          <div class="stat clickable dang" onclick="AT_FLOWS.clearDemoData()">
+            <b>مسح المعطيات</b>
+            <span>تهيئة نظيفة خالية تماماً من البيانات</span>
+          </div>
+        </div>
+      </div>
+
       <div class="panel">
         <h3>الإعدادات العامة والقيود القانونية القابلة للتعديل</h3>
         <form onsubmit="AT_ADMIN_PAGES.saveGeneralSettings(event)">

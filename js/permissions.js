@@ -115,7 +115,6 @@ window.AT_PERMS = (() => {
     PERMISSION_CATALOG.forEach(p => {
       merged[p.key] = Array.isArray(custom[p.key]) ? [...custom[p.key]] : [...(DEFAULT_PERMISSIONS[p.key] || [])];
     });
-    // صلاحيات مطلوبة صراحةً في مسارات الإشعارات وتجربة تسجيل الجمعيات، حتى للحالات المحلية ذات مصفوفة محفوظة قديمة.
     ["MJS-ADMIN"].forEach(role => { if (!merged["assoc.create"].includes(role)) merged["assoc.create"].push(role); });
     ["MJS-MINISTER", "DJS-DIRECTOR", "INSPECTION"].forEach(role => { if (!merged["notices.send"].includes(role)) merged["notices.send"].push(role); });
     merged["members.paid"] = ["DJS-BUREAU"];
@@ -126,7 +125,6 @@ window.AT_PERMS = (() => {
     const r = roleOverride || window.App?.role?.() || "";
     if (!r) return false;
     const roleMeta = window.AT_CONST.ROLES[r];
-    // الوزير صلاحيته رقابية بحتة للقراءة فقط — حماية بنيوية
     if (roleMeta?.readOnly && !permKey.endsWith(".view") && permKey !== "logs.sensitive" && !(r === "MJS-MINISTER" && permKey === "notices.send")) {
       return false;
     }

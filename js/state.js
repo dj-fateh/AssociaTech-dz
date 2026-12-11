@@ -175,11 +175,9 @@ window.AT_STATE = (() => {
     };
   }
 
-  /* ------------ الترحيل الآمن بين إصدارات البيانات ------------ */
   function migrate(s) {
     const ver = Number(s.meta?.schemaVersion || 1);
     if (ver < 2) {
-      // فصل المرفقات الثقيلة: إزالة dataBase64 عن الملفات المرفوعة مسبقاً إلى Drive
       if (Array.isArray(s.files)) {
         s.files = s.files.map(f => {
           if (!f) return f;
@@ -203,7 +201,7 @@ window.AT_STATE = (() => {
   }
 
   function normalize(s) {
-    const base = window.AT_SEED.build();
+    const base = window.AT_SEED.buildClean();
     Object.keys(base).forEach(k => {
       if (s[k] === undefined || (Array.isArray(base[k]) && !Array.isArray(s[k]))) s[k] = base[k];
     });
@@ -215,7 +213,6 @@ window.AT_STATE = (() => {
 
     migrate(s);
 
-    // ضمان وجود مفتشية مستقلة لكل ولاية
     const allW = [...window.AT_CONST.DZ_WILAYAS_58, ...window.AT_CONST.DZ_WILAYAS_EXTENDED];
     allW.forEach(label => {
       const code = label.slice(0, 2);
@@ -237,14 +234,13 @@ window.AT_STATE = (() => {
       const r = JSON.parse(localStorage.getItem(window.AT_CONFIG.localKey) || "null");
       if (r && Array.isArray(r.associations)) return normalize(r);
     } catch {}
-    return normalize(window.AT_SEED.build());
+    return normalize(window.AT_SEED.buildClean());
   }
 
   function persistLocal() {
     try { localStorage.setItem(window.AT_CONFIG.localKey, JSON.stringify(window.state)); } catch {}
   }
 
-  /* ------------ طابور العمليات العالقة (Sync Queue) ------------ */
   function enqueueSyncOp(op) {
     if (!window.state || !op || !op.id) return;
     const q = Array.isArray(window.state.pendingQueue) ? [...window.state.pendingQueue] : [];
@@ -327,7 +323,6 @@ window.AT_STATE = (() => {
     }
   }
 
-  /* حساب النصاب القانوني: استثناء الحاضرين دون تصويت وحساب ⌈2/3⌉ من المصوتين المسددين */
   function calculateQuorum(dossierOrMembers) {
     const members = Array.isArray(dossierOrMembers) ? dossierOrMembers : (dossierOrMembers?.members || []);
     const settings = window.AT_PERMS.getSettings();
@@ -353,7 +348,6 @@ window.AT_STATE = (() => {
     };
   }
 
-  /* القفل التلقائي للجمعية الانتخابية عند وجود طعن قيد الانتظار */
   function hasPendingAgeAppeal(assocId, dossierId) {
     if (!window.AT_PERMS.getSettings().enforceAgeAppealLock) return false;
     const d = dossierId
@@ -365,7 +359,6 @@ window.AT_STATE = (() => {
     );
   }
 
-  /* كشف تعدد العهدات عبر رقم التعريف الوطني (NIN) */
   function detectNinConflicts() {
     const byNin = new Map();
     const addEntry = (nin, assocId, assocName, wilaya, source, name) => {

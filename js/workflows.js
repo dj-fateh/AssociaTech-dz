@@ -8,6 +8,77 @@ window.AT_FLOWS = (() => {
 
   const findA = id => window.state.associations.find(a => a.id === id);
 
+  /* ------------ إدارة النماذج المتاحة للأدمن (Model Switching) ------------ */
+  async function installDemoModel(modelNum) {
+    if (!P.hasPerm("settings.manage")) {
+      return window.UI.toast("تنصيب وتبديل النماذج مخصص لمسؤول النظام الإداري فقط.", "err");
+    }
+
+    const modelNames = {
+      1: "النموذج التجريبي 1: الجمعيات والنشاط الميداني",
+      2: "النموذج التجريبي 2: الجمعيات الانتخابية والطعون وتعدد العهدات",
+      3: "النموذج التجريبي 3: التغطية الوطنية والمفتشية والأرشيف الشامل"
+    };
+
+    const targetName = modelNames[modelNum] || `النموذج رقم ${modelNum}`;
+    if (!confirm(`هل أنت محقق من تنصيب «${targetName}»؟\nسيقوم النظام بحذف كافّة المعطيات والأرشيف الحالية لتنصيب هذا النموذج جديداً مع الاحتفاظ بكافة النماذج المتاحة للتبديل بينها دائماً.`)) {
+      return;
+    }
+
+    // بناء النموذج المطلوب واستبداله في الحالة الحالية
+    const newModelData = window.AT_SEED.build(modelNum);
+    window.state.associations = newModelData.associations;
+    window.state.dossiers = newModelData.dossiers;
+    window.state.candidates = newModelData.candidates;
+    window.state.appeals = newModelData.appeals;
+    window.state.results = newModelData.results;
+    window.state.archive = newModelData.archive;
+    window.state.fieldReports = newModelData.fieldReports || [];
+    window.state.files = newModelData.files || [];
+    window.state.auditLogs = newModelData.auditLogs || [];
+    window.state.notifications = newModelData.notifications || [];
+    window.state.meta.modelName = newModelData.meta.modelName;
+
+    S.logAudit("تنصيب نموذج تجريبي", `تم اعتماد ${targetName} وحذف أسر معطيات النموذج السابق`);
+    S.persistLocal();
+
+    window.UI.toast(`جارٍ رفع ${targetName} إلى Realtime Database…`);
+    await window.AT_SYNC.flushSessionChanges(true);
+
+    window.App.render();
+    window.UI.openModal(
+      "تم تنصيب النموذج التجريبي بنجاح",
+      `<div class="alert alert-ok">
+        <i class="fas fa-circle-check"></i> <b>النموذج النشط حالياً:</b> ${U.esc(targetName)}<br>
+        تم مسح معطيات النموذج السابق وتنصيب هذا النموذج ونشره فوراً على Realtime Database.
+      </div>
+      <p class="small muted">يمكنك الانتقال إلى الإعدادات أو لوحة القيادة لتبديل النموذج إلى خيار آخر متى شئت.</p>`
+    );
+  }
+
+  async function clearDemoData() {
+    if (!P.hasPerm("settings.manage")) return;
+    if (!confirm("مسح جميع المعطيات والأرشيف والرجوع إلى النظام النظيف الخالي؟")) return;
+    const cleanData = window.AT_SEED.buildClean();
+    window.state.associations = [];
+    window.state.dossiers = [];
+    window.state.candidates = [];
+    window.state.appeals = [];
+    window.state.results = [];
+    window.state.archive = [];
+    window.state.fieldReports = [];
+    window.state.files = [];
+    window.state.auditLogs = [];
+    window.state.notifications = [];
+    window.state.meta.modelName = cleanData.meta.modelName;
+
+    S.logAudit("تهيئة نظيفة للنظام", "تم مسح جميع البيانات والعودة للوضع الخالي الأول");
+    S.persistLocal();
+    await window.AT_SYNC.flushSessionChanges(true);
+    window.App.render();
+    window.UI.toast("تمت التهيئة النظيفة ومسح كافة البيانات.", "ok");
+  }
+
   /* ------------ 1. إدارة الجمعيات ------------ */
   async function createAssoc() {
     if (!P.hasPerm("assoc.create")) return window.UI.toast("غير مخوّل لإنشاء جمعية.", "err");
@@ -745,7 +816,7 @@ window.AT_FLOWS = (() => {
     S.logAudit("تجهيز المحضر وإكمال الجلسة", `${d.assocName} (الحضور: ${presentNum}/${q.quorumRequired})`, d.wilaya);
     await S.saveState({ clubId: d.assocId, dossierId: d.id, governance: true, audit: true });
     window.App.render();
-    window.UI.toast("تم إكمال الجلسة، تنظيف الترشيحات المؤقتة، وإحالة المحضر للمفتشية.", "ok");
+    window.UI.toast("تم إكمال الجلسة وإحالة المحضر للمفتشية.", "ok");
   }
 
   function viewDossier(id) {
@@ -849,7 +920,6 @@ window.AT_FLOWS = (() => {
     });
     if (!v) return;
 
-    // تحويل الملف أوتوماتيكياً: حذفه من قائمة الترشحات ونقله إلى الطعون
     window.state.candidates.splice(candIndex, 1);
     window.state.appeals.push({
       id: U.uid("APP"), wilaya: c.wilaya, dossierId: c.dossierId, assocId: c.assocId, assocName: c.assocName,
@@ -891,7 +961,6 @@ window.AT_FLOWS = (() => {
       fileId = up?.id || "";
     }
 
-    // إذا كان المترشح موجوداً في قائمة الترشحات، يتم تحويله أوتوماتيكياً وإزالته من الترشحات
     window.state.candidates = window.state.candidates.filter(c => !(c.assocId === a.id && (c.nin === v.nin || c.name === v.n)));
 
     window.state.appeals.push({
@@ -923,7 +992,6 @@ window.AT_FLOWS = (() => {
     p.decidedBy = U.roleLabel("DJS-DIRECTOR", p.wilaya);
     p.decidedAt = U.today();
 
-    // الأثر الآلي لقبول الطعن
     if (ok) {
       if (p.appealType === "MEMBERSHIP") {
         const d = window.state.dossiers.find(x => x.id === p.dossierId) || window.state.dossiers.filter(x => x.assocId === p.assocId).slice(-1)[0];
@@ -1120,7 +1188,6 @@ window.AT_FLOWS = (() => {
       return window.UI.toast("لا يمكن الاعتماد لوجود طعن معلق في الجمعية الانتخابية.", "err");
     }
 
-    // رفع الملفات الإضافية إن وُجدت من المفتشية
     const extraInput = U.$("inspExtraFile");
     const extraFiles = Array.isArray(r.extraFiles) ? [...r.extraFiles] : [];
     if (extraInput && extraInput.files && extraInput.files.length) {
@@ -1222,6 +1289,7 @@ window.AT_FLOWS = (() => {
       });
     }
 
+    // التطهير والتنظيف التلقائي لكافة الترشحات والطعون الخاصة بالجمعية فور الاعتماد
     if (r.documentKind !== "NO_QUORUM") {
       const removedCandidates = window.state.candidates.filter(c => c.assocId === r.assocId);
       const removedAppeals = window.state.appeals.filter(a => a.assocId === r.assocId);
@@ -1308,514 +1376,162 @@ window.AT_FLOWS = (() => {
     const dossier = window.state.dossiers.find(d => d.id === r.dossierId) || window.state.dossiers.find(d => d.assocId === r.assocId);
     const assoc = findA(r.assocId);
     const noQuorumReport = r.documentKind === "NO_QUORUM";
-    const qrHtml = U.renderQrHtml(r);
-    const isEmailSource = r.source === "EMAIL" || dossier?.source === "EMAIL";
-    const printAttribution = isEmailSource
-      ? "مرسلة من طرف المفتشية الولائية"
-      : `جهة الطباعة: ${U.roleLabel(window.currentUser?.role, window.currentUser?.wilaya) || "مستخدم المنصة"}`;
+    const attsList = Array.isArray(r.attendanceSheet) ? r.attendanceSheet : [];
+    const voteList = Array.isArray(r.voteItems) ? r.voteItems : [];
+    const extraFilesList = Array.isArray(r.extraFiles) ? r.extraFiles : [];
 
-    const gaTitleWord = r.type === "AGE" ? "الانتخابية" : r.type === "AGEx" ? "الاستثنائية" : "العادية";
-    const fiscalYear = r.fiscalYear || String(r.heldAt || dossier?.submittedAt || U.today()).slice(0, 4);
-    const heldAt = r.heldAt || dossier?.submittedAt || "—";
-    const startTime = r.startTime || dossier?.time || "16:00";
-    const endTime = r.endTime || "19:00";
-    const repName = r.repName || dossier?.repName || "ممثل مديرية الشباب والرياضة";
-    const presentCount = r.presentCount || 0;
-    const membersList = dossier?.members || [];
-    const totalVotingCount = r.totalVotingCount || membersList.filter(m => m.category !== "NON_VOTING").length || presentCount;
-    const execCount = r.execPresentCount ?? membersList.filter(m => m.category === "EXECUTIVE").length;
-    const genCount = r.generalPresentCount ?? Math.max(0, presentCount - execCount);
-    const openingNote = U.maskSensitiveText(r.openingNote || (noQuorumReport ? "تعذر افتتاح المداولات لعدم اكتمال النصاب القانوني." : `افتتحت الجلسة من طرف رئيس النادي ${r.presidentName || ""} مرحباً بالحضور ومذكراً بجدول الأعمال المتمثل في:`));
-    const agendaList = (r.agenda && r.agenda.length) ? r.agenda : (dossier?.agenda || []);
-    const voteItems = (r.voteItems && r.voteItems.length) ? r.voteItems : (dossier?.voteItems || []);
-    const votingMethod = r.votingMethod || (r.type === "AGE" ? "الاقتراع السري" : "التصويت بالرمز الإلكتروني");
+    const qrBlock = U.renderQrHtml(r);
 
-    const attendanceSource = (r.attendanceSheet && r.attendanceSheet.length)
-      ? r.attendanceSheet
-      : (dossier?.attendanceSheet && dossier.attendanceSheet.length)
-        ? dossier.attendanceSheet
-        : membersList.map((m, idx) => ({
-            num: String(idx + 1).padStart(2, "0"),
-            name: m.name,
-            position: m.position,
-            idNumber: m.nin,
-            signed: true
-          }));
-    const attendanceRows = attendanceSource.map((row, index) => ({ ...row, paid: row.paid ?? membersList[index]?.paid }));
-
-    const voteCodes = (r.voteCodesSheet && r.voteCodesSheet.length)
-      ? r.voteCodesSheet
-      : (dossier?.voteCodesSheet || []);
-
-    const extraHtml = Array.isArray(r.extraFiles) && r.extraFiles.length
-      ? `<div style="margin-top:10px" class="no-print"><b>ملفات تدقيق إضافية:</b> ${r.extraFiles.map(ef => `<button type="button" class="btn btn-sm" onclick="AT_MAIL.openFile('${U.esc(ef.id)}')">${U.esc(ef.name)}</button>`).join(" ")}</div>`
-      : "";
-
-    const agendaHtml = noQuorumReport ? "" : agendaList.length
-      ? `<ul class="pv-doc-list">${agendaList.map(item => `<li>- ${U.esc(U.maskSensitiveText(item))}.</li>`).join("")}</ul>`
-      : `<p class="small muted">لم تُدرج نقاط جدول أعمال.</p>`;
-
-    const votesTextHtml = noQuorumReport ? "" : voteItems.length
-      ? voteItems.map(v => {
-          const noTxt = Number(v.no || 0) > 0 ? ` و${Number(v.no)} ضد` : "";
-          const absTxt = Number(v.abstain || 0) > 0 ? ` و${Number(v.abstain)} ممتنع` : "";
-          const outcomeText = Number(v.yes || 0) > Number(v.no || 0)
-            ? "تمت المصادقة عليه بالأغلبية"
-            : Number(v.no || 0) > Number(v.yes || 0)
-              ? "رُفض بأغلبية أصوات لا وتترتب عليه الإجراءات المسجلة في الخلاصة"
-              : "لم تتحقق أغلبية تتجاوز 50٪ ولم تتم المصادقة";
-          return `<p class="pv-doc-para">تم عرض ومناقشة <b>${U.esc(U.maskSensitiveText(v.title))}</b> على الحضور، ${outcomeText} (${Number(v.yes || 0)} نعم، ${Number(v.no || 0)} لا${absTxt}). ${U.esc(U.maskSensitiveText(v.excludeExecNote || ""))}</p>`;
-        }).join("")
-      : `<p class="pv-doc-para">${U.esc(U.maskSensitiveText(r.summary || ""))}</p>`;
-
-    const attTableRows = attendanceRows.map(row => `
-      <tr>
-        <td class="pv-att-num">${U.esc(row.num || "")}</td>
-        <td>${U.esc(row.name || "")}</td>
-        <td>${U.esc(row.position || "")}</td>
-        <td>${row.category === "NON_VOTING" ? "حضور دون تصويت" : row.paid ? "مسدد — يحق له التصويت" : "غير مسدد — حضور فقط"}</td>
-        <td class="ltr">${U.esc(U.maskNin(row.idNumber))}</td>
-        <td class="pv-att-sign">${row.signed ? '<span class="small muted">حاضر / موقّع</span>' : ""}</td>
-      </tr>
-    `).join("");
-
-    const voteCodesRows = voteCodes.map(vc => {
-      const summaryChoices = Object.entries(vc.choices || {})
-        .map(([k, val]) => `<span class="pv-choice-chip">${U.esc(k)}: <b>${U.esc(val)}</b></span>`)
-        .join(" ");
-      return `<tr>
-        <td><code class="vote-code-pill ltr">${U.esc(vc.voteCode)}</code></td>
-        <td>${U.esc(vc.method || "تصويت إلكتروني")}</td>
-        <td class="ltr small">${U.esc(vc.recordedAt || "—")}</td>
-        <td><div class="pv-choices-wrap">${summaryChoices || "—"}</div></td>
-      </tr>`;
-    }).join("");
-
-    window.UI.openModal(
-      `${noQuorumReport ? "محضر إثبات عدم اكتمال النصاب" : "محضر الجمعية العامة الرسمي"} — ${r.assocName}`,
-      `<div class="tabs no-print" role="tablist" aria-label="أقسام المحضر الرسمي">
-        <button type="button" role="tab" aria-selected="true" class="tab-btn pv-tab-btn active" data-pv-tab="doc" onclick="AT_FLOWS.switchPvSection('doc')"><i class="fas fa-file-contract"></i> نموذج المحضر الرسمي</button>
-        <button type="button" role="tab" aria-selected="false" class="tab-btn pv-tab-btn" data-pv-tab="attendance" onclick="AT_FLOWS.switchPvSection('attendance')"><i class="fas fa-table"></i> بطاقة إمضاء الحضور (${attendanceRows.length})</button>
-        <button type="button" role="tab" aria-selected="false" class="tab-btn pv-tab-btn" data-pv-tab="votecodes" onclick="AT_FLOWS.switchPvSection('votecodes')"><i class="fas fa-shield-check"></i> أكواد التصويت (${voteCodes.length})</button>
-        <button type="button" role="tab" aria-selected="false" class="tab-btn pv-tab-btn" data-pv-tab="all" onclick="AT_FLOWS.switchPvSection('all')"><i class="fas fa-layer-group"></i> عرض الكل</button>
-      </div>
-
-      <div id="pv">
-        <!-- 1) نموذج المحضر الرسمي (شكل الملف الثاني) -->
-        <section class="pv-section pv-doc-paper" data-pv-sec="doc">
-          <div class="pv-header-grid">
+    const docSection = `
+      <div class="pv-section" data-pv-sec="doc">
+        <div class="pv-doc-paper">
+          <div class="pv-header-grid" style="border:none;margin-bottom:6px;padding-bottom:0">
             <div style="flex:1">
-              <div class="small muted">${U.esc(U.wName(r.wilaya))} • اعتماد رقم: <span class="ltr">${U.esc(assoc?.accreditation || "—")}</span></div>
-              <h2 class="pv-doc-title">${noQuorumReport ? "محضر إثبات عدم اكتمال النصاب" : `محضر الجمعية العامة ${gaTitleWord}`} لسنة ${U.esc(fiscalYear)}</h2>
-              <div class="pv-doc-club">${U.esc(r.assocName)}</div>
+              <div style="font-weight:800;color:var(--primary);font-size:13px">الجمهورية الجزائرية الديمقراطية الشعبية</div>
+              <div style="font-weight:700;font-size:12px;color:var(--muted)">وزارة الشباب والرياضة • ${U.esc(U.roleLabel("INSPECTION", r.wilaya))}</div>
+              <div class="pv-doc-title">${noQuorumReport ? "محضر عدم اكتمال النصاب القانوني للجمعية العامة" : `محضر رسمــي لاعتماد الجمعية العامة ${U.gaType(r.type)}`}</div>
+              <div class="pv-doc-club">${U.esc(r.assocName)} (${U.esc(U.wName(r.wilaya))})</div>
             </div>
             <div class="pv-qr-stack">
-              ${qrHtml}
-              <div id="pvPrintAttribution" class="pv-print-attribution" data-print-label="${U.esc(U.maskSensitiveText(printAttribution))}">${U.esc(U.maskSensitiveText(printAttribution))}</div>
+              ${qrBlock}
+              <div class="pv-print-attribution" id="pvPrintAttribution" data-print-label="وثيقة رسمية معتمدة برمجياً • التأشيرة: ${U.esc(r.inspectionVisa || "—")} • ${U.esc(r.accreditedAt || U.today())}"></div>
             </div>
           </div>
 
-          ${noQuorumReport ? `<p class="pv-doc-para">اجتمعت الجمعية العامة ${gaTitleWord} بتاريخ <b class="ltr">${U.esc(heldAt)}</b> في <b>${U.esc(r.place || "مقر النادي")}</b>. حضر ${presentCount} من المصوتين المسددين، والنصاب المطلوب ${r.quorumRequired}. غير المسددين يسمح لهم بالحضور دون احتسابهم أو منحهم حق التصويت.</p><p class="pv-doc-para">${U.esc(U.maskSensitiveText(r.summary || openingNote))}</p>` : `<p class="pv-doc-para">
-            انعقدت الجمعية العامة ${gaTitleWord} للنادي المذكور أعلاه يوم: <b class="ltr">${U.esc(heldAt)}</b> على الساعة: <b class="ltr">${U.esc(startTime)}</b>
-            بــ : <b>${U.esc(r.place || "مقر النادي")}</b> بحضور ممثل الشباب والرياضة السيد: <b>${U.esc(repName)}</b>.
-          </p>
-
-          <p class="pv-doc-para">
-            وبعد اكتمال النصاب القانوني بحضور <b>${presentCount}</b> عضو من أصل <b>${totalVotingCount}</b> من الجمعية العامة
-            (<b>${execCount}</b> أعضاء مكتب و<b>${genCount}</b> أعضاء من الجمعية العامة).
-            ${U.esc(openingNote)}
-          </p>`}
-
-          ${agendaHtml}
-
-          <div class="pv-doc-votes-block">
-            ${votesTextHtml}
+          <div class="pv-doc-para">
+            بتاريخ <b>${U.esc(r.heldAt || "—")}</b> على الساعة <b>${U.esc(r.startTime || "09:30")}</b>، بقاعة <b>${U.esc(r.place || "المقر الرسمي")}</b>، انعقدت الجمعية العامة <b>${U.gaType(r.type)}</b> لجمعية <b>${U.esc(r.assocName)}</b> المسجلة تحت رقم الاعتماد <b class="ltr">${U.esc(assoc?.accreditation || "—")}</b>، بحضور <b>${U.esc(r.presentCount || "0")}</b> عضواً قانونياً مسدداً للاشتراك السنوي المحدد بـ <b>${U.esc(r.subscriptionFee || "1500")} دج</b>، بحضور ممثل مديرية الشباب والرياضة السيد(ة) <b>${U.esc(r.repName || "ممثل المديرية")}</b>.
           </div>
 
-          ${noQuorumReport ? "" : `<p class="pv-doc-para">وقد تمت العملية الانتخابية / التصويتية عن طريق <b>${U.esc(votingMethod)}</b>.</p><p class="pv-doc-close">رفعت الجلسة في تمام الساعة <b class="ltr">${U.esc(endTime)}</b>.</p>`}
+          ${noQuorumReport ? `
+            <div class="alert alert-warn" style="margin:12px 0">
+              <b>نتيجة الجلسة الأولى:</b> تعذر انعقاد الجمعية لعدم اكتمال النصاب القانوني (${r.presentCount}/${r.quorumRequired}). تُعقد الجلسة الثانية في الموعد المحدد قانوناً وتصح مهما كان عدد الحاضرين.
+            </div>
+          ` : `
+            <div class="pv-doc-para">
+              <b>جدول الأعمال المعالج والمصادق عليه:</b>
+              <ol class="pv-doc-list">${(r.agenda || []).map(a => `<li>${U.esc(U.maskSensitiveText(a))}</li>`).join("")}</ol>
+            </div>
+
+            <div class="pv-doc-votes-block">
+              <b>نتائج التصويت والاقتراع (${U.esc(r.votingMethod || "العلني")}):</b>
+              <ul style="padding-right:16px;margin-top:6px">
+                ${voteList.map(v => `<li><b>${U.esc(U.maskSensitiveText(v.title))}:</b> نعم: <b>${v.yes}</b> | لا: <b>${v.no}</b> | ممتنعون: <b>${v.abstain}</b> ${v.unanimous ? U.badge("بالإجماع", "ok") : ""}</li>`).join("") || "<li>—</li>"}
+              </ul>
+            </div>
+          `}
+
+          <div class="pv-doc-para">
+            <b>الخلاصة الإدارية والقرار النهائي:</b><br>
+            ${U.esc(U.maskSensitiveText(r.summary))}
+          </div>
 
           <div class="pv-doc-meta-box">
             <dl class="kv">
-              <dt>تأشيرة المفتشية</dt><dd class="ltr"><b>${U.esc(r.inspectionVisa || "قيد التدقيق")}</b></dd>
-              <dt>تاريخ التأشير والاعتماد</dt><dd>${U.esc(r.visaDate || r.accreditedAt || "—")}</dd>
-              <dt>الاشتراك السنوي المحدد</dt><dd>${U.esc(r.subscriptionFee || "—")} دج</dd>
-              ${r.presidentName ? `<dt>رئيس النادي</dt><dd>${U.esc(r.presidentName)} (<span class="ltr">${U.esc(U.maskNin(r.presidentNin))}</span>)</dd>` : ""}
-              ${r.inspectionNote ? `<dt>ملاحظات المفتشية</dt><dd>${U.esc(U.maskSensitiveText(r.inspectionNote))}</dd>` : ""}
+              <dt>تأشيرة الاعتماد</dt><dd class="ltr"><b>${U.esc(r.inspectionVisa || "—")}</b></dd>
+              <dt>تاريخ الاعتماد</dt><dd>${U.esc(r.accreditedAt || r.visaDate || "—")}</dd>
+              <dt>جهة التأشير</dt><dd>${U.esc(r.inspectedBy || "المفتشية الولائية")}</dd>
+              <dt>الرئيس الممارس</dt><dd>${U.esc(r.presidentName || "—")} (NIN: <span class="ltr">${U.esc(U.maskNin(r.presidentNin))}</span>)</dd>
             </dl>
           </div>
-          ${extraHtml}
-        </section>
+        </div>
+      </div>
+    `;
 
-        <!-- 2) بطاقة إمضاء الحضور (شكل الملف الأول) -->
-        <section class="pv-section pv-doc-paper pv-page-break hidden" data-pv-sec="attendance">
+    const attSection = `
+      <div class="pv-section hidden" data-pv-sec="att">
+        <div class="panel">
           <div class="pv-att-header">
-            <span class="pv-att-badge">بطاقة إمضاء الحضور</span>
-            <div class="small muted" style="margin-top:6px">${U.esc(r.assocName)} — ${U.esc(heldAt)}</div>
+            <div class="pv-att-badge">بطاقة حضور الأعضاء المسجلين وتوثيق النصاب</div>
+            <div class="small muted" style="margin-top:4px">${U.esc(r.assocName)} — ${U.gaType(r.type)} بتاريخ ${U.esc(r.heldAt || "—")}</div>
           </div>
           <div class="table-wrap">
             <table class="pv-att-table">
               <thead>
                 <tr>
-                  <th style="width:60px">الرقم</th>
-                  <th>الاسم و اللقب</th>
-                  <th>الصفة في النادي</th>
-                  <th>حالة الاشتراك والتصويت</th>
-                  <th>رقم بطاقة الهوية</th>
-                  <th style="width:140px">الإمضاء</th>
+                  <th style="width:40px">#</th>
+                  <th>اسم العضو الكامل</th>
+                  <th>رقم التعريف الوطني (NIN)</th>
+                  <th>الصفة / المنصب</th>
+                  <th>فئة العضوية</th>
+                  <th>حالة الاشتراك</th>
+                  <th>التوقيع / الحضور</th>
                 </tr>
               </thead>
               <tbody>
-                ${attTableRows || `<tr><td colspan="6" class="empty">لا توجد قائمة حضور مسجلة.</td></tr>`}
+                ${attsList.map((m, idx) => {
+                  const cat = window.AT_CONST.MEMBER_CATEGORIES[m.category] || window.AT_CONST.MEMBER_CATEGORIES.GENERAL;
+                  const isNonVoting = m.category === "NON_VOTING";
+                  return `<tr>
+                    <td class="pv-att-num">${String(idx + 1).padStart(2, "0")}</td>
+                    <td><b>${U.esc(m.name)}</b></td>
+                    <td class="ltr">${U.esc(U.maskNin(m.idNumber || m.nin))}</td>
+                    <td>${U.esc(m.position || "—")}</td>
+                    <td>${U.badge(cat.label.split("(")[0].trim(), cat.badgeClass)}</td>
+                    <td>${isNonVoting ? U.badge("مستثنى", "gray") : U.badge(m.paid ? "مسدد" : "غير مسدد", m.paid ? "ok" : "danger")}</td>
+                    <td class="pv-att-sign">${m.signed ? U.badge("حاضر ومصادق", "ok") : U.badge("غائب", "gray")}</td>
+                  </tr>`;
+                }).join("") || `<tr><td colspan="7" class="empty">لا توجد قائمة حضور مسجلة.</td></tr>`}
               </tbody>
             </table>
           </div>
-          <div class="pv-att-footer">يتبع ⇦</div>
-        </section>
-
-        <!-- 3) نموذج أكواد التحقق من التصويت (مرسل من تطبيق الجمعية) -->
-        <section class="pv-section pv-doc-paper pv-page-break hidden" data-pv-sec="votecodes">
-          <h3 style="margin-bottom:6px"><i class="fas fa-shield-check"></i> سجل أكواد التصويت للتحقق الفردي (مرسل من تطبيق الجمعية)</h3>
-          <p class="small muted" style="margin-bottom:10px">يُرفق هذا النموذج آلياً من تطبيق الجمعية ليتأكد كل عضو من احتساب نتيجة تصويته عبر إدخال كود التصويت الخاص به دون كشف هويته.</p>
-          <div class="toolbar no-print">
-            <input class="form-input ltr" id="pvVoteCodeInput" aria-label="أدخل كود التصويت للتحقق" placeholder="أدخل كود التصويت للتحقق (مثال: VT-...)" oninput="AT_FLOWS.verifyVoteCode('${U.esc(r.id)}', this.value)">
-          </div>
-          <div id="pvVoteVerifyResult"></div>
-          ${voteCodes.length
-            ? `<div class="table-wrap" style="margin-top:8px">
-                <table class="pv-att-table">
-                  <thead>
-                    <tr>
-                      <th>كود التصويت</th>
-                      <th>طريقة التصويت</th>
-                      <th>التوقيت</th>
-                      <th>الاختيارات المسجلة</th>
-                    </tr>
-                  </thead>
-                  <tbody>${voteCodesRows}</tbody>
-                </table>
-              </div>`
-            : `<div class="empty">لم تصل أكواد تصويت مرفقة من تطبيق الجمعية لهذا المحضر بعد.</div>`}
-        </section>
+        </div>
       </div>
+    `;
 
+    window.UI.openModal(
+      `معاينة وتوثيق المحضر — ${r.assocName}`,
+      `
+      <div class="tabs no-print" role="tablist">
+        <button type="button" class="tab-btn pv-tab-btn active" data-pv-tab="all" onclick="AT_FLOWS.switchPvSection('all')"><i class="fas fa-layer-group"></i> العرض الشامل</button>
+        <button type="button" class="tab-btn pv-tab-btn" data-pv-tab="doc" onclick="AT_FLOWS.switchPvSection('doc')"><i class="fas fa-file-contract"></i> نص المحضر والتأشيرة</button>
+        <button type="button" class="tab-btn pv-tab-btn" data-pv-tab="att" onclick="AT_FLOWS.switchPvSection('att')"><i class="fas fa-users-viewfinder"></i> بطاقة الحضور والنصاب</button>
+      </div>
+      <div id="pv">
+        ${docSection}
+        ${attSection}
+      </div>
       <div class="modal-actions no-print">
-        <button type="button" class="btn btn-primary" onclick="AT_FLOWS.printPV('doc')"><i class="fas fa-print"></i> طباعة المحضر فقط</button>
-        <button type="button" class="btn" onclick="AT_FLOWS.printPV('all')"><i class="fas fa-paperclip"></i> طباعة المحضر والمرفقات</button>
+        <button type="button" class="btn btn-primary" onclick="AT_FLOWS.printPV('doc')"><i class="fas fa-print"></i> طباعة المحضر والتأشيرة</button>
+        <button type="button" class="btn btn-blue" onclick="AT_FLOWS.printPV('all')"><i class="fas fa-file-pdf"></i> طباعة الوثيقة الكاملة مع جدول الحضور</button>
         <button type="button" class="btn" onclick="UI.closeModal()">إغلاق</button>
-      </div>`,
+      </div>
+      `,
       true
     );
   }
 
-  /* ------------ 6. الجهات والممثلون والإشعارات ------------ */
-  async function registerRepresentative() {
-    if (!P.hasPerm("rep.register")) return window.UI.toast("غير مخوّل لتسجيل ممثل.", "err");
-    const isNat = window.App.isNat();
-    const v = await window.UI.formModal({
-      title: "تسجيل ممثل مديرية جديد",
-      desc: "يُعتمد الممثل ويُولّد له رمز الدخول الخاص بتطبيق الممثلين المرافق، مع إرساله إلى بريده الإلكتروني.",
-      ok: "تسجيل وتوليد الرمز",
-      fields: [
-        { id: "w", label: "الولاية", type: "select", options: U.getWilayasList().map(w => [w.slice(0, 2), w]), required: true, value: isNat ? "" : U.wCode(window.currentUser.wilaya) },
-        { id: "name", label: "الاسم واللقب", required: true },
-        { id: "nin", label: "رقم التعريف الوطني (NIN)", required: true },
-        { id: "grade", label: "الرتبة / الصفة", value: "مفتش شباب ورياضة", required: true },
-        { id: "email", label: "البريد الإلكتروني", type: "email", required: true },
-        { id: "address", label: "العنوان الكامل للممثل", required: true }
-      ]
-    });
-    if (!v) return;
-    const w = isNat ? U.wCode(v.w) : window.currentUser.wilaya;
-    const id = U.uid("REP");
-    const accessCode = `REP-${w}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const rep = {
-      id, wilaya: w, fullName: v.name, nin: v.nin, grade: v.grade, address: v.address,
-      email: v.email, status: "APPROVED", approvedAt: U.today(),
-      approvedBy: window.currentUser.name, accessCode
-    };
-    window.state.representatives.unshift(rep);
-    window.state.accounts.push({
-      username: `REP-${w}-${id}`, code: accessCode, role: "REP", wilaya: w, name: v.name, entityId: id
-    });
-    M.sendMail(`تسجيلكم كممثل لمديرية الشباب والرياضة`, `تم تسجيلكم كممثل معتمد للجمعيات العامة.\nرمز التطبيق المرافق: ${accessCode}`, { ...rep, routeKind: "representative" }, "REP_APPROVED");
-    S.logAudit("تسجيل ممثل مديرية", `${v.name} — ${U.wName(w)}`, w);
-    await S.saveState({ wilaya: w, governance: true, audit: true });
-    window.App.render();
-    window.UI.openModal("تم تسجيل الممثل بنجاح", `<div class="alert alert-ok">الممثل: <b>${U.esc(v.name)}</b><br>تم إرسال رمز التطبيق إلى البريد المسجل.</div>`);
-  }
-
-  async function approveRepresentativeRequest(id) {
-    if (!P.hasPerm("rep.register")) return window.UI.toast("غير مخوّل لاعتماد طلبات الممثلين.", "err");
-    const rep = window.state.representatives.find(x => x.id === id && x.status === "PENDING");
-    if (!rep) return;
-    const v = await window.UI.formModal({
-      title: `اعتماد ممثل المديرية — ${rep.fullName}`,
-      desc: `سيُفعّل حساب الممثل ويُرسل رمز التطبيق إلى ${rep.email || "البريد المسجل"}.`,
-      ok: "اعتماد وإرسال الرمز",
-      fields: [{ id: "confirm", label: "التأكيد", type: "checkbox", checkLabel: "أوافق على اعتماد هذا الممثل", value: false }]
-    });
-    if (!v?.confirm) return;
-    rep.status = "APPROVED";
-    rep.approvedAt = U.today();
-    rep.approvedBy = window.currentUser.name;
-    rep.accessCode = `REP-${rep.wilaya}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const existingAccount = window.state.accounts.find(a => a.entityId === rep.id || a.role === "REP" && a.wilaya === rep.wilaya && a.name === rep.fullName);
-    if (existingAccount) {
-      existingAccount.code = rep.accessCode;
-      existingAccount.name = rep.fullName;
-      existingAccount.entityId = rep.id;
-    } else {
-      window.state.accounts.push({ username: `REP-${rep.wilaya}-${rep.id}`, code: rep.accessCode, role: "REP", wilaya: rep.wilaya, name: rep.fullName, entityId: rep.id });
-    }
-    S.logAudit("اعتماد ممثل مديرية", `${rep.fullName} — ${U.wName(rep.wilaya)}`, rep.wilaya);
-    await S.saveState({ wilaya: rep.wilaya, governance: true, audit: true });
-    const mailResult = await M.sendMail("اعتمادكم كممثل لمديرية الشباب والرياضة", `تم اعتماد طلب تسجيلكم كممثل للمديرية.\nرمز الدخول للتطبيق: ${rep.accessCode}`, { ...rep, routeKind: "representative" }, "REP_APPROVED");
-    window.App.render();
-    window.UI.toast(mailResult?.ok ? "تم اعتماد الممثل وإرسال رمز الدخول." : "تم اعتماد الممثل، لكن تعذر تأكيد إرسال البريد الإلكتروني.", mailResult?.ok ? "ok" : "warn");
-  }
-
-  async function rejectRepresentativeRequest(id) {
-    if (!P.hasPerm("rep.register")) return window.UI.toast("غير مخوّل للبت في طلبات الممثلين.", "err");
-    const rep = window.state.representatives.find(x => x.id === id && x.status === "PENDING");
-    if (!rep) return;
-    const v = await window.UI.formModal({
-      title: `رفض طلب ممثل — ${rep.fullName}`,
-      desc: "يُحفظ التعليل في سجل الطلب ويُرسل إلى مقدم الطلب.",
-      ok: "رفض الطلب",
-      fields: [{ id: "reason", label: "تعليل الرفض", type: "textarea", required: true }]
-    });
-    const reason = String(v?.reason || "").trim();
-    if (!reason) return;
-    rep.status = "REJECTED";
-    rep.decisionNote = reason;
-    rep.rejectedAt = U.today();
-    rep.rejectedBy = window.currentUser.name;
-    window.state.accounts = window.state.accounts.filter(a => a.entityId !== rep.id);
-    S.logAudit("رفض طلب ممثل مديرية", `${rep.fullName}: ${reason}`, rep.wilaya);
-    await S.saveState({ wilaya: rep.wilaya, governance: true, audit: true });
-    const mailResult = await M.sendMail("نتيجة طلب تسجيل ممثل المديرية", `تم رفض طلب تسجيلكم.\nالتعليل: ${reason}`, { ...rep, routeKind: "representative" }, "REP_REJECTED");
-    window.App.render();
-    window.UI.toast(mailResult?.ok ? "تم حفظ قرار الرفض وإبلاغ مقدم الطلب." : "تم حفظ قرار الرفض، لكن تعذر تأكيد إرسال البريد الإلكتروني.", mailResult?.ok ? "ok" : "warn");
-  }
-
-  async function registerEntity() {
-    if (!P.hasPerm("entities.manage")) return window.UI.toast("إنشاء المديريات والحسابات صلاحية الإدارة المركزية.", "err");
-    const v = await window.UI.formModal({
-      title: "إنشاء وتوليد حساب جهة إدارية أو رقابية",
-      desc: "يُنشأ الحساب ويُرسل رمز الدخول السري إلى البريد الإلكتروني المعتمد.",
-      ok: "إنشاء وإرسال البيانات",
-      fields: [
-        { id: "t", label: "نوع الجهة", type: "select", options: Object.entries(window.AT_CONST.ENTITY_TYPES).map(([k, x]) => [k, x.label]) },
-        { id: "w", label: "الولاية", type: "select", options: U.getWilayasList().map(w => [w.slice(0, 2), w]), required: true },
-        { id: "n", label: "اسم الجهة / المسؤول", required: true },
-        { id: "e", label: "البريد الإلكتروني للجهة", type: "email", required: true }
-      ]
-    });
-    if (!v) return;
-    const T = window.AT_CONST.ENTITY_TYPES[v.t];
-    const w = U.wCode(v.w);
-    if (!window.state.directorates.some(d => d.wilaya === w)) {
-      window.state.directorates.push({ id: `DIR-${w}`, wilaya: w, name: U.wName(w).slice(3) || w, email: v.e });
-    }
-    let username = `${T.prefix}-${w}${v.t === "BUREAU" ? "-BUREAU" : v.t === "DIRECTORATE" ? "-DIRECTOR" : ""}`;
-    let k = 2;
-    const base = username;
-    while (window.state.accounts.some(a => a.username === username)) username = `${base}-${k++}`;
-    const code = U.genCode(`${T.prefix}-${w}`);
-    const id = U.uid("ENT");
-
-    window.state.entities.push({ id, type: v.t, wilaya: w, name: v.n, email: v.e, username, code, active: true, createdAt: U.today() });
-    window.state.accounts.push({ username, code, role: T.role, wilaya: w, name: v.n, entityId: id });
-    S.logAudit("تسجيل جهة ولائية", `${T.label}: ${v.n} (${U.wName(w)})`, w);
-    M.sendMail(`حساب ${T.label} في AssociaTech-DZ`, `الجهة: ${v.n}\nالولاية: ${U.wName(w)}\nرمز الدخول السري: ${code}`, { email: v.e, forceEmail: true }, "ENTITY_REGISTERED");
-    await S.saveState({ wilaya: "00", governance: true, audit: true });
-    window.App.render();
-    window.UI.openModal(
-      "تم إنشاء الحساب وإرسال البيانات",
-      `<div class="alert alert-ok">اسم المستخدم: <b class="ltr">${U.esc(username)}</b><br>تم إخفاء رمز الدخول وإرساله إلى البريد المسجل للجهة.</div>
-       <p class="small muted">البريد المسجل: <b class="ltr">${U.esc(v.e)}</b></p>`
-    );
-  }
-
-  async function toggleEntity(id) {
-    if (!P.hasPerm("entities.manage")) return;
-    const e = window.state.entities.find(x => x.id === id);
-    if (!e) return;
-    e.active = e.active === false;
-    S.logAudit("تغيير حالة جهة", `${e.name}: ${e.active ? "تفعيل" : "إيقاف"}`, e.wilaya);
-    await S.saveState({ wilaya: "00", governance: true, audit: true });
-    window.App.render();
-  }
-
-  async function regenEntity(id) {
-    if (!P.hasPerm("entities.manage")) return;
-    const e = window.state.entities.find(x => x.id === id);
-    if (!e) return;
-    e.code = U.genCode(`${window.AT_CONST.ENTITY_TYPES[e.type].prefix}-${e.wilaya}`);
-    window.state.accounts.filter(a => a.entityId === id).forEach(a => { a.code = e.code; });
-    S.logAudit("تجديد رمز جهة", e.name, e.wilaya);
-    M.sendMail(`تجديد رمز الدخول — ${e.name}`, `رمز الدخول الجديد: ${e.code}`, { email: e.email, forceEmail: true }, "ENTITY_CODE_REGEN");
-    await S.saveState({ wilaya: "00", governance: true, audit: true });
-    window.App.render();
-    window.UI.toast(`تم توليد رمز جديد وإرساله إلى البريد المسجل للجهة: ${e.email}`, "ok");
-  }
-
-  async function regenRepresentative(id) {
-    if (!P.hasPerm("entities.manage")) return window.UI.toast("توليد رموز الممثلين من صلاحية الإدارة المركزية.", "err");
-    const rep = window.state.representatives.find(x => x.id === id && x.status === "APPROVED");
-    if (!rep) return;
-    rep.accessCode = `REP-${rep.wilaya}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const repAccounts = window.state.accounts.filter(a => a.entityId === rep.id || a.role === "REP" && a.wilaya === rep.wilaya && a.name === rep.fullName);
-    if (repAccounts.length) repAccounts.forEach(a => { a.code = rep.accessCode; });
-    else window.state.accounts.push({ username: `REP-${rep.wilaya}-${rep.id}`, code: rep.accessCode, role: "REP", wilaya: rep.wilaya, name: rep.fullName, entityId: rep.id });
-    M.sendMail("تجديد رمز تطبيق الممثل", `تم تجديد رمز الدخول الخاص بكم للتطبيق المرافق.\nرمز الدخول الجديد: ${rep.accessCode}`, { email: rep.email, forceEmail: true }, "REP_CODE_REGEN");
-    S.logAudit("تجديد رمز ممثل", `${rep.fullName} — ${U.wName(rep.wilaya)}`, rep.wilaya);
-    await S.saveState({ wilaya: "00", governance: true, audit: true });
-    window.App.render();
-    window.UI.toast(`تم توليد رمز جديد وإرساله إلى البريد المسجل للممثل: ${rep.email}`, "ok");
-  }
-
-  function noticeTargets(category) {
-    if (["DJS-DIRECTOR", "INSPECTION", "DJS-BUREAU"].includes(window.App.role()) && !window.App.isNat()) {
-      return window.App.vis(window.state.associations).filter(a => a.wilaya === window.currentUser.wilaya);
-    }
-    const typeByRole = { "DJS-DIRECTOR": "DIRECTORATE", INSPECTION: "INSPECTION", "DJS-BUREAU": "BUREAU" };
-    const byWilaya = new Map();
-    window.state.entities.filter(e => e.type === typeByRole[category] && e.active !== false)
-      .sort((a, b) => Number(a.wilaya) - Number(b.wilaya))
-      .forEach(e => { if (!byWilaya.has(String(e.wilaya))) byWilaya.set(String(e.wilaya), e); });
-    return [...byWilaya.values()];
-  }
-
-  function refreshNoticeRecipients() {
-    const category = U.$("noticeCategory")?.value;
-    const targetBox = U.$("noticeRecipients");
-    if (!targetBox) return;
-    const list = noticeTargets(category);
-    const query = (U.$("noticeSearch")?.value || "").trim().toLowerCase();
-    const filtered = list.filter(x => !query || `${x.name || x.fullName} ${U.wName(x.wilaya)}`.toLowerCase().includes(query));
-    const allChecked = filtered.length > 0 && filtered.every(x => noticeSelection.has(x.id));
-    targetBox.innerHTML = `<label class="doc-check-item"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="AT_FLOWS.selectAllNoticeRecipients(this.checked)"><span>تحديد كل النتائج (${filtered.length})</span></label>`
-      + (filtered.length ? filtered.map(x => `<label class="doc-check-item"><input type="checkbox" value="${U.esc(x.id)}" ${noticeSelection.has(x.id) ? "checked" : ""} onchange="AT_FLOWS.toggleNoticeRecipient(this.value,this.checked)"><span><b>${U.esc(x.name || x.fullName)}</b> — ${U.esc(U.wName(x.wilaya))}</span></label>`).join("") : `<div class="small muted">لا توجد جهات مطابقة للبحث.</div>`);
-    const selected = list.filter(x => noticeSelection.has(x.id));
-    const emails = selected.map(x => x.email).filter(Boolean);
-    if (U.$("noticeEmails")) U.$("noticeEmails").value = emails.join("; ");
-    if (U.$("noticeSelectionCount")) U.$("noticeSelectionCount").textContent = `${selected.length} جهة محددة`;
-  }
-
-  function toggleNoticeRecipient(id, checked) {
-    if (checked) noticeSelection.add(id); else noticeSelection.delete(id);
-    refreshNoticeRecipients();
-  }
-
-  function selectAllNoticeRecipients(checked) {
-    const list = noticeTargets(U.$("noticeCategory")?.value);
-    const query = (U.$("noticeSearch")?.value || "").trim().toLowerCase();
-    list.filter(x => !query || `${x.name || x.fullName} ${U.wName(x.wilaya)}`.toLowerCase().includes(query)).forEach(x => {
-      if (checked) noticeSelection.add(x.id); else noticeSelection.delete(x.id);
-    });
-    refreshNoticeRecipients();
-  }
-
-  async function sendNotice() {
-    if (!P.hasPerm("notices.send")) return window.UI.toast("غير مخوّل لإرسال إشعارات.", "err");
-    noticeSelection = new Set();
-    const national = window.App.isNat();
-    const categories = national
-      ? [["DJS-DIRECTOR", "المدراء الولائيون"], ["INSPECTION", "المفتشيات"], ["DJS-BUREAU", "مكاتب الجمعيات"]]
-      : [["ASSOCIATIONS", "الجمعيات المسجلة في ولايتك"]];
-    window.UI.openModal("إرسال إشعار", `<form onsubmit="AT_FLOWS.submitNotice(event)">
-      <div class="form-group"><label class="form-label" for="noticeCategory">الفئة المستقبلة</label><select id="noticeCategory" class="form-input" onchange="AT_FLOWS.changeNoticeCategory()">${categories.map(([v,l]) => `<option value="${U.esc(v)}">${U.esc(l)}</option>`).join("")}</select></div>
-      <div class="form-group"><label class="form-label" for="noticeSearch">بحث بالاسم أو الولاية</label><input id="noticeSearch" class="form-input" oninput="AT_FLOWS.refreshNoticeRecipients()" placeholder="اكتب للبحث"></div>
-      <div class="form-group"><label class="form-label">اختيار جهة واحدة أو أكثر أو الكل</label><div id="noticeRecipients" class="notice-recipient-list"></div><div id="noticeSelectionCount" class="small muted" style="margin-top:5px">0 جهة محددة</div></div>
-      <div class="form-group"><label class="form-label" for="noticeEmails">البريد المسجل للجهات المحددة</label><textarea id="noticeEmails" class="form-input" rows="3" readonly></textarea></div>
-      <div class="form-group"><label class="form-label" for="noticeTitle">عنوان الإشعار</label><input id="noticeTitle" class="form-input" required></div>
-      <div class="form-group"><label class="form-label" for="noticeBody">نص الإشعار</label><textarea id="noticeBody" class="form-input" required></textarea></div>
-      <div class="modal-actions"><button class="btn btn-primary" type="submit">إرسال</button><button class="btn" type="button" onclick="UI.closeModal()">إلغاء</button></div>
-    </form>`, true);
-    refreshNoticeRecipients();
-  }
-
-  async function installDemoModel() {
-    if (!P.hasPerm("settings.manage")) return window.UI.toast("تحميل النموذج التجريبي الموسع من صلاحية الإدارة المركزية.", "err");
-    const v = await window.UI.formModal({
-      title: "تحميل نموذج التجربة الموسع",
-      desc: "سيُحفظ الوضع الحالي كنسخة احتياطية محلية قبل تحميل نموذج جديد يضم الولايات الـ69، جمعيات متعددة، ممثلين، محاضر مؤجلة ومحاضر عدم نصاب وترشحات وطعون. سيحل النموذج التجريبي محل البيانات الحالية في مساحة العمل.",
-      ok: "حفظ النسخة وتحميل النموذج",
-      fields: [{ id: "confirm", label: "التأكيد", type: "checkbox", checkLabel: "أوافق على استبدال بيانات مساحة العمل بالنموذج التجريبي الموسع", value: false }]
-    });
-    if (!v?.confirm) return;
-    const backupKey = `${window.AT_CONFIG.localKey}_backup_${Date.now()}`;
-    try {
-      localStorage.setItem(backupKey, JSON.stringify(window.state));
-    } catch {
-      return window.UI.toast("تعذر حفظ نسخة احتياطية محلية من البيانات الحالية؛ لم يتم تحميل النموذج.", "err");
-    }
-    window.state = window.AT_SEED.build();
-    window.state.meta = { ...window.state.meta, demoModel: true, createdAt: U.nowStr(), backupKey };
-    await S.saveState({ governance: true, archive: true, files: true, audit: true });
-    window.App.render();
-    window.UI.toast(`تم تحميل النموذج التجريبي الموسع وحفظ نسخة سابقة باسم ${backupKey}.`, "ok");
-  }
-
-  async function restorePreviousModel() {
-    if (!P.hasPerm("settings.manage")) return window.UI.toast("استعادة النسخة الاحتياطية من صلاحية الإدارة المركزية.", "err");
-    const backupKey = window.state?.meta?.backupKey;
-    const raw = backupKey && localStorage.getItem(backupKey);
-    if (!raw) return window.UI.toast("لم نعثر على النسخة الاحتياطية المحلية.", "err");
-    const v = await window.UI.formModal({
-      title: "استعادة الوضع السابق",
-      desc: "سيُحفظ نموذج التجربة الحالي كنسخة محلية ثانية، ثم تُستعاد البيانات السابقة.",
-      ok: "حفظ التجربة واستعادة السابق",
-      fields: [{ id: "confirm", label: "التأكيد", type: "checkbox", checkLabel: "أوافق على استعادة النسخة السابقة", value: false }]
-    });
-    if (!v?.confirm) return;
-    try {
-      localStorage.setItem(`${window.AT_CONFIG.localKey}_demo_backup_${Date.now()}`, JSON.stringify(window.state));
-      window.state = JSON.parse(raw);
-    } catch {
-      return window.UI.toast("تعذر قراءة النسخة الاحتياطية؛ لم تتغير البيانات.", "err");
-    }
-    await S.saveState({ governance: true, archive: true, files: true, audit: true });
-    window.App.render();
-    window.UI.toast("تمت استعادة البيانات السابقة.", "ok");
-  }
-
-  function changeNoticeCategory() { noticeSelection = new Set(); refreshNoticeRecipients(); }
-
-  async function submitNotice(event) {
-    event.preventDefault();
-    const category = U.$("noticeCategory")?.value;
-    const selected = noticeTargets(category).filter(x => noticeSelection.has(x.id));
-    const title = (U.$("noticeTitle")?.value || "").trim();
-    const body = (U.$("noticeBody")?.value || "").trim();
-    if (!selected.length || !title || !body) return window.UI.toast("حدد جهة مستقبلة واحدة على الأقل وأدخل العنوان والنص.", "err");
-    const localAssoc = !window.App.isNat();
-    const mailResults = [];
-    const withoutEmail = selected.filter(x => !x.email).length;
-    for (const recipient of selected) {
-      const target = localAssoc ? `ASSOC:${recipient.id}` : `ROLE:${window.AT_CONST.ENTITY_TYPES[recipient.type]?.role}:W:${recipient.wilaya}`;
-      S.notify(title, body, target);
-      if (recipient.email) mailResults.push(M.sendMail(title, body, { email: recipient.email, forceEmail: true }, "NOTICE"));
-    }
-    S.logAudit("إرسال إشعارات مستهدفة", `${title} — عدد الجهات: ${selected.length}`, window.currentUser.wilaya);
-    await S.saveState({ governance: true, audit: true });
-    const mailStatus = await Promise.all(mailResults);
-    window.UI.closeModal();
-    window.App.render();
-    const failures = mailStatus.filter(x => !x?.ok).length + withoutEmail;
-    window.UI.toast(failures ? `حُفظ الإشعار وأُرسل إلى ${selected.length - failures} من ${selected.length} جهة؛ تعذر تأكيد ${failures} رسالة بسبب غياب البريد أو تعذر الإرسال.` : `أُرسل الإشعار إلى ${selected.length} جهة مستهدفة.`, failures ? "warn" : "ok");
-  }
-
   return {
-    createAssoc, setAssocStatus, regenCode, deleteAssoc, viewAssoc,
-    addMember, removeMember, togglePaid, importMembers,
-    requestGA, approveGA, rescheduleGA, postponeGA, cancelGA, addAgenda, addDossierFiles, sendInvites, completeSession, viewDossier,
-    addCand, decideCand, referCandAsAppeal, addAppeal, decideAppeal,
-    openInspectionWorkbench, confirmAccreditation, viewPV, switchPvSection, printPV, verifyVoteCode,
-    registerRepresentative, approveRepresentativeRequest, rejectRepresentativeRequest,
-    registerEntity, toggleEntity, regenEntity, regenRepresentative,
-    sendNotice, refreshNoticeRecipients, toggleNoticeRecipient, selectAllNoticeRecipients, changeNoticeCategory, submitNotice,
-    installDemoModel, restorePreviousModel
+    installDemoModel,
+    clearDemoData,
+    createAssoc,
+    setAssocStatus,
+    regenCode,
+    deleteAssoc,
+    viewAssoc,
+    addMember,
+    removeMember,
+    togglePaid,
+    importMembers,
+    addDossierFiles,
+    requestGA,
+    approveGA,
+    rescheduleGA,
+    postponeGA,
+    cancelGA,
+    addAgenda,
+    sendInvites,
+    completeSession,
+    viewDossier,
+    addCand,
+    decideCand,
+    referCandAsAppeal,
+    addAppeal,
+    decideAppeal,
+    openInspectionWorkbench,
+    confirmAccreditation,
+    switchPvSection,
+    printPV,
+    verifyVoteCode,
+    viewPV
   };
 })();

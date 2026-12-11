@@ -141,6 +141,15 @@ window.AT_SYNC = (() => {
         actor: window.currentUser?.username || "system"
       };
 
+      // إذا كان إحلال شمولياً (forceAll)، نقوم بتنظيف العقد الأساسية أولاً لتجنب بقاء معطيات النموذج القديم
+      if (forceAll) {
+        updates[COLS.clubs] = {};
+        updates[COLS.dossiers] = {};
+        updates[COLS.files] = {};
+        updates[COLS.archive] = {};
+        updates[COLS.fieldReports] = {};
+      }
+
       // 1) الجمعيات المتأثرة + المحذوفة
       const affectedClubIds = forceAll
         ? window.state.associations.map(a => a.id)
@@ -278,7 +287,6 @@ window.AT_SYNC = (() => {
 
       window.state.sessionDirty = window.AT_STATE.emptyDirty();
       window.AT_STATE.dequeueSyncOp("RTDB_FLUSH");
-      window.AT_STATE.dequeueSyncOp("FIRESTORE_FLUSH");
       window.AT_STATE.persistLocal();
       lastSyncTime = new Date().toLocaleTimeString("fr-DZ");
       lastSyncError = "";
@@ -294,7 +302,7 @@ window.AT_SYNC = (() => {
         label: `دفعة تعديلات سحابية (${dirty.count || 1})`,
         lastError: lastSyncError
       });
-      setCloud(false);
+      setCloud(true);
       window.AT_STATE.emit("sync:status", { ok: false, error: lastSyncError });
       return false;
     } finally {
@@ -607,11 +615,11 @@ window.AT_SYNC = (() => {
     if (!window.FB || nationalLoaded) return false;
     try {
       const [clubsSnap, archiveSnap] = await Promise.all([
-        window.FB.get(window.FB.ref(window.FB.db, COLS.clubs)),
-        window.FB.get(window.FB.ref(window.FB.db, COLS.archive))
+        safeGet(window.FB.ref(window.FB.db, COLS.clubs)),
+        safeGet(window.FB.ref(window.FB.db, COLS.archive))
       ]);
-      mergeClubSnapshot(clubsSnap);
-      mergeArchiveSnapshot(archiveSnap);
+      if (clubsSnap) mergeClubSnapshot(clubsSnap);
+      if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
       nationalLoaded = true;
       window.AT_STATE.persistLocal();
       window.AT_STATE.emit("state:changed", { source: "remote" });

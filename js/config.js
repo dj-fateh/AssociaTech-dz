@@ -16,6 +16,7 @@ window.AT_CONFIG = {
     members: "popip0001000@gmail.com"
   },
   statePath: "associatech_dz/portal_state",
+  stateDoc: ["associatech_dz", "portal_state"],
   collections: {
     clubs: "associatech_dz_clubs",
     dossiers: "associatech_dz_dossiers",
@@ -28,7 +29,7 @@ window.AT_CONFIG = {
   branding: {
     appName: "AssociaTech-DZ",
     headerSubtitle: "البوابة الرقمية الموحدة للتسيير والرقابة",
-    loginTagline: "منصة تجريبية محلية لرقمنة وتسيير الجمعيات الرياضية — نسخة اختبار وبحث",
+    loginTagline: "البوابة الرقمية الموحدة لرقمنة وتسيير الجمعيات الرياضية والجمعيات العامة",
     footerText: "البوابة الرقمية الموحدة AssociaTech-DZ — إدارة الجمعيات الرياضية"
   },
   schemaVersion: 2,
