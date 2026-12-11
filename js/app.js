@@ -183,7 +183,7 @@ window.App = (() => {
   }
 
   async function syncNow() {
-    window.UI.toast("جارٍ المزامنة مع قاعدة البيانات اللحظية…");
+    window.UI.toast("جارٍ المزامنة مع Firebase Realtime DB…");
     const dirty = Number(window.state?.sessionDirty?.count || 0);
     const ok = dirty > 0
       ? await window.AT_SYNC.flushSessionChanges(false)
@@ -197,7 +197,7 @@ window.App = (() => {
 
   async function logout() {
     if (Number(window.state?.sessionDirty?.count || 0) > 0) {
-      window.UI.toast("جارٍ رفع التعديلات العالقة إلى قاعدة البيانات قبل الخروج…");
+      window.UI.toast("جارٍ رفع التعديلات العالقة إلى Realtime DB قبل الخروج…");
       await window.AT_SYNC.flushSessionChanges(false);
     }
     window.AT_SYNC?.stopListeners?.();

@@ -78,7 +78,7 @@ window.AT_MAIL = (() => {
     });
   }
 
-  /* IndexedDB للتخزين المحلي السريع للملفات الثنائية دون إثقال Realtime Database */
+  /* IndexedDB للتخزين المحلي السريع للملفات الثنائية دون إثقال السحابة */
   const idb = () => new Promise((res, rej) => {
     const r = indexedDB.open("atdz_files", 1);
     r.onupgradeneeded = () => {
@@ -257,7 +257,7 @@ window.AT_MAIL = (() => {
       lastError: ""
     };
 
-    // حفظ الملف الثنائي محلياً في IndexedDB وعدم تخزين dataBase64 داخل Realtime Database
+    // حفظ الملف الثنائي محلياً في IndexedDB وعدم تخزين dataBase64 داخل السحابة
     await idbPut(meta.id, file);
     window.UI.toast("جارٍ رفع الملف إلى Google Drive وإرساله عبر الجسر…");
     await deliver(meta, file);
@@ -280,7 +280,7 @@ window.AT_MAIL = (() => {
     const v = await window.UI.formModal({
       title: "رفع وإرسال ملف",
       ok: "إرسال",
-      desc: `يُرفع الملف إلى Google Drive مع حفظ بياناته الوصفية فقط في Realtime Database. الحد الأقصى: ${maxKB} كيلوبايت.`,
+      desc: `يُرفع الملف إلى Google Drive مع حفظ بياناته الوصفية فقط في السحابة. الحد الأقصى: ${maxKB} كيلوبايت.`,
       fields: [
         { id: "f", label: "الملف (PDF أو صورة أو وثيقة)", type: "file", required: true },
         { id: "s", label: "الموضوع", required: true },

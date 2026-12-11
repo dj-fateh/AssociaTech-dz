@@ -1,18 +1,43 @@
 {
   "rules": {
-    ".read": false,
-    ".write": false,
     "associatech_dz": {
       ".read": true,
+      ".write": true
+    },
+    "associatech_dz_clubs": {
+      ".read": true,
       ".write": true,
-      "clubs":        { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
-      "files":        { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
-      "archive":      { ".indexOn": ["wilaya"], "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
-      "field_reports":{ ".indexOn": ["wilaya"] },
-      "governance":   { "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 4000000" } } },
-      "dossiers":     { "$id": {} },
-      "audit":        { "$id": { "json": { ".validate": "newData.isString() && newData.val().length < 2000000" } } },
-      "portal_state": { "json": { ".validate": "newData.isString() && newData.val().length < 1000000" } }
+      ".indexOn": ["wilaya"]
+    },
+    "associatech_dz_dossiers": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya", "assocId"]
+    },
+    "associatech_dz_governance": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya"]
+    },
+    "associatech_dz_files": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya", "assocId"]
+    },
+    "associatech_dz_archive": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya", "assocId"]
+    },
+    "associatech_dz_audit": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya"]
+    },
+    "associatech_dz_field_reports": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["wilaya", "assocId"]
     }
   }
 }
