@@ -103,7 +103,7 @@
 
     window.initFirebaseClient = async function(firebaseConfig) {
       try {
-        const cfg = firebaseConfig || window.AT_CONFIG.firebase;
+        const cfg = { ...window.AT_CONFIG.firebase, ...(firebaseConfig || {}) };
         const existing = getApps();
         if (existing.length) {
           for (const a of existing) await deleteApp(a);

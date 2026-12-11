@@ -1,9 +1,14 @@
 /* ===================== الإعدادات والثوابت الأساسية ===================== */
 window.AT_CONFIG = {
   firebase: {
-    projectId: "associatech-dz-djf",
+    apiKey: "AIzaSyAOvA_cAHJmiML7rlhJCBOcLBisiFRtK9A",
+    appId: "1:338007778180:web:698a1f168306dee7fff3d1",
     authDomain: "associatech-dz-djf.firebaseapp.com",
-    databaseURL: "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/"
+    databaseURL: "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/",
+    measurementId: "G-L3JLEQSY55",
+    messagingSenderId: "338007778180",
+    projectId: "associatech-dz-djf",
+    storageBucket: "associatech-dz-djf.firebasestorage.app"
   },
   rtdb: {
     databaseURL: "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/",
