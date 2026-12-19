@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     assert page.locator('#pvCorrection').count()==0
     ev('''() => { window.FB={ref:()=>({}),update:async(ref,updates)=>window.writes.push(updates)};window.writes=[];
       window.pv=localRows("results").find(r=>!r.accredited&&r.documentKind!=="NO_QUORUM");
+      pv.extraFiles=[{id:"LEGACY-INSPECTION-ATTACHMENT",name:"نسخة رقمية قديمة"}];
       pv.voteCodesSheet=[{voteCode:"VT-1A2B-3C4D-5E6F-7890",choices:{"A-1":"تقرير — نعم","A-2":"ميزانية — لا"}}];
       window.pending=state.dossiers.find(x=>x.id===pv.dossierId);
       window.prevType=pending.type; pending.type="AGE";
@@ -80,11 +81,12 @@ with sync_playwright() as pw:
     ev('AT_FLOWS.confirmAccreditation(pv.id)')
     assert not ev("pv.accredited")
     ev('state.appeals.pop(); pending.type=prevType; App.go("audit"); AT_FLOWS.openInspectionWorkbench(pv.id)')
-    assert page.locator('.insp-file').count()==8
-    assert page.locator('.insp-file[required]').count()==0
+    assert page.locator('.insp-file').count()==0
+    assert page.locator('.insp-reviewed').count()==len(ev('AT_CONST.INSPECTION_ATTACHMENTS'))
     assert not page.is_disabled('#inspSubmitBtn')
     page.click('#inspSubmitBtn')
     page.wait_for_function("pv.accredited && !document.querySelector('#modal.open')")
+    assert ev('pv.extraFiles.length===0')
     assert ev('writes.length && Object.keys(writes[0]).filter(k=>k.includes("archive")).length===1')
     ev('''() => { App.go("archive");window.arc=state.archive.find(x=>x.pvId===pv.id);
         window.n=state.archive.length;window.orig=JSON.stringify(arc);AT_FLOWS.openCorrection(arc.id) }''')
@@ -123,11 +125,12 @@ with sync_playwright() as pw:
     ev('window.dispatchEvent(new Event("afterprint")); UI.closeModal();AT_FLOWS.viewPV(arc.id)')
     assert 'المكان المصحح' not in page.inner_text('#pv')
     ev('UI.closeModal();window.nq=localRows("results").find(r=>!r.accredited&&r.documentKind==="NO_QUORUM"); AT_FLOWS.openInspectionWorkbench(nq.id)')
-    page.locator('.insp-file').nth(3).set_input_files(dummy)
-    page.locator('#inspExtraFile').set_input_files(dummy)
+    page.locator('.insp-reviewed').nth(3).check()
+    page.fill('#inspOtherDocs','وثيقة ورقية إضافية')
+    assert page.locator('.insp-file').count()==0
     page.click('#inspSubmitBtn')
     page.wait_for_function("nq.accredited && !document.querySelector('#modal.open')")
-    assert ev('nq.extraFiles.length===2 && nq.extraFiles[0].category.includes("محافظ الحسابات")')
+    assert ev('nq.checkedDocs.includes(AT_CONST.INSPECTION_ATTACHMENTS[3]) && nq.checkedDocs.includes("وثيقة ورقية إضافية") && nq.extraFiles.length===0')
     assert all(x.get('storageOnly') and not x.get('routeKind') and not x.get('to') for x in requests if x.get('operation')=='upload')
     assert ev('savedSettings===JSON.stringify(state.settings) && savedPerms===JSON.stringify(state.permissions)')
     print('PASS: gateway, six roles, overview, appeal lock, no files, file categories, no-quorum, two corrections, approval/print/annex, mocked transport',len(requests))
