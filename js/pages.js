@@ -7,7 +7,8 @@ window.AT_PAGES = (() => {
 
   let assembliesViewMode = "table";
   let calendarMonth = "2026-12";
-  let directorScope = "local";
+  const DEFAULT_ADMIN_OVERVIEW_WILAYA = "04";
+  let adminOverviewWilaya = DEFAULT_ADMIN_OVERVIEW_WILAYA;
   let selectedOverviewCard = null;
   let assocQ = "";
   let archiveQ = "";
@@ -28,24 +29,28 @@ window.AT_PAGES = (() => {
     }
   }
 
-  async function setDirectorScope(scope) {
-    directorScope = scope;
+  function setAdminOverviewWilaya(wilaya) {
+    if (window.App.role() !== "ADMIN-ALL" || !["", DEFAULT_ADMIN_OVERVIEW_WILAYA].includes(wilaya)) return;
+    adminOverviewWilaya = wilaya;
     selectedOverviewCard = null;
-    if (scope === "national" && window.FB && window.AT_SYNC?.loadNationalOverviewData) {
-      await window.AT_SYNC.loadNationalOverviewData();
-    }
     window.App.render();
   }
 
   function getOverviewScope() {
-    if (window.App.role() === "DJS-DIRECTOR") return directorScope;
+    if (window.App.role() === "ADMIN-ALL" && adminOverviewWilaya) return "focus";
     return window.App.isNat() ? "national" : "local";
   }
 
   function getOverviewDatasets() {
     const scopeMode = getOverviewScope();
     const useNational = scopeMode === "national";
-    const scopeFilter = arr => useNational ? (arr || []) : window.App.vis(arr || []);
+    const scopeFilter = arr => {
+      if (useNational) return arr || [];
+      if (scopeMode === "focus") return (arr || []).filter(item => U.wCode(item.wilaya) === adminOverviewWilaya);
+      const scoped = window.App.vis(arr || []);
+      return ["DJS-DIRECTOR", "DJS-BUREAU", "INSPECTION"].includes(window.App.role())
+        ? scoped.filter(item => item.wilaya === window.currentUser.wilaya) : scoped;
+    };
     return {
       useNational,
       A: scopeFilter(window.state.associations),
@@ -132,7 +137,7 @@ window.AT_PAGES = (() => {
       const list = sortByW(D.filter(d => S.calculateQuorum(d).quorumRequired > 0));
       title = `الملفات ذات النصاب القانوني المحسوب (${list.length})`;
       tableHtml = window.UI.table(
-        ["الولاية", "الجمعية", "النوع", "المصوتون المسددون", "حاضرون دون تصويت", "النصاب المطلوب"],
+        ["الولاية", "الجمعية", "النوع", "الأعضاء المسددون", "حاضرون دون تصويت", "النصاب المطلوب"],
         list.map(d => {
           const q = S.calculateQuorum(d);
           return `<tr><td>${U.esc(U.wName(d.wilaya))}</td><td><b>${U.esc(d.assocName)}</b></td><td>${U.esc(U.gaType(d.type))}</td><td>${q.paidVotingCount} / ${q.votingCount}</td><td>${q.nonVotingCount}</td><td><b>${q.quorumRequired}</b></td></tr>`;
@@ -149,6 +154,7 @@ window.AT_PAGES = (() => {
     </div>`;
   }
 
+  /* تقويم سطح المكتب + قائمة أسبوعية قابلة للطي على الجوال */
   function toggleCalGroup(btn) {
     if (!btn) return;
     const expanded = btn.getAttribute("aria-expanded") === "true";
@@ -225,13 +231,13 @@ window.AT_PAGES = (() => {
       <div class="toolbar">
         <label class="form-label" for="calMonthInput" style="margin:0">الشهر:</label>
         <input id="calMonthInput" type="month" class="form-input" value="${U.esc(calendarMonth)}" onchange="AT_PAGES.setCalendarMonth(this.value)">
-        <span class="small muted">${canResched ? "اضغط على أي جمعية غير منتهية لتعديل موعدها." : "اضغط على الجمعية لمعاينة التفاصيل."}</span>
       </div>
       <div class="calendar-grid">${cells}</div>
       ${renderMobileCalendar(y, m, daysInMonth, dossiers, canResched)}
     `;
   }
 
+  /* دوال الجداول القابلة للتحديث الجزئي */
   function buildAssocRows(queryText) {
     const q = String(queryText || "").trim().toLowerCase();
     return window.App.vis(window.state.associations)
@@ -252,18 +258,30 @@ window.AT_PAGES = (() => {
       });
   }
 
+  function archiveActions(arc) {
+    const flows = window.AT_FLOWS;
+    const versions = flows.versions(arc);
+    const id = U.esc(arc.id);
+    return `<div class="row-actions">
+      <button class="btn btn-sm" onclick="AT_FLOWS.viewPV('${id}')">${versions.length ? "المحضر الأصلي" : "عرض المحضر"}</button>
+      <button class="btn btn-sm" onclick="AT_FLOWS.viewArchiveFiles('${id}')">الملف الإداري</button>
+      ${versions.map(c => `<button class="btn btn-sm" onclick="AT_FLOWS.viewPV('${id}','${U.esc(c.id)}')">تصحيح <bdi>${U.esc(c.inspectionVisa)}</bdi></button>`).join("")}
+      ${flows.canCorrect(arc) ? `<button class="btn btn-sm btn-primary no-print" onclick="AT_FLOWS.openCorrection('${id}')">محضر تصحيحي</button>` : ""}
+    </div>`;
+  }
+
   function buildArchiveRows(queryText) {
     const q = String(queryText || "").trim().toLowerCase();
     return window.App.vis(window.state.archive || [])
-      .filter(x => !q || `${x.assocName} ${x.inspectionVisa} ${x.presidentName} ${x.presidentNin}`.toLowerCase().includes(q))
+      .filter(x => !q || `${x.assocName} ${x.inspectionVisa} ${x.assemblyNumber||""} ${x.reportCode||""} ${x.presidentName} ${x.presidentNin} ${window.AT_FLOWS.versions(x).map(c => c.inspectionVisa).join(" ")}`.toLowerCase().includes(q))
       .map(x => `<tr>
         <td><b>${U.esc(x.assocName)}</b></td>
         <td>${U.esc(U.wName(x.wilaya))}</td>
         <td>${x.documentKind === "NO_QUORUM" ? "محضر عدم اكتمال النصاب" : U.esc(U.gaType(x.type))}</td>
         <td class="ltr"><b>${U.esc(x.inspectionVisa)}</b></td>
-        <td>${U.esc(x.accreditedAt)}</td>
+        <td>${U.esc(x.accreditedAt || "دون تاريخ اعتماد")}</td>
         <td>${U.esc(x.presidentName || "—")}<div class="small muted ltr">${U.esc(U.maskNin(x.presidentNin))}</div></td>
-        <td><button type="button" class="btn btn-sm" onclick="AT_FLOWS.viewPV('${U.esc(x.id)}')"><i class="fas fa-print"></i> المحضر</button></td>
+        <td>${archiveActions(x)}</td>
       </tr>`);
   }
 
@@ -280,13 +298,13 @@ window.AT_PAGES = (() => {
     const icon = m => (m || "").startsWith("image/") ? "file-image" : m === "application/pdf" ? "file-pdf" : "file-lines";
 
     return list.map(f => {
-      const [sl, sc] = ST[f.status] || ["—", "gray"];
+      const [sl, sc] = f.status === "PENDING_RETRY" && f.driveId ? ["محفوظ في Drive؛ البريد معلّق", "warn"] : ST[f.status] || ["—", "gray"];
       const needsReview = f.verificationStatus === "needs_review";
       return `<tr>
         <td><i class="fas fa-${icon(f.mime)}" style="color:var(--primary-2)"></i> <b>${U.esc(U.maskSensitiveText(f.name))}</b><div class="small muted">${U.esc(U.maskSensitiveText(f.subject))}</div></td>
         <td>${U.esc(f.category)}</td>
         <td>${U.esc(U.maskSensitiveText(f.fromName))}${f.source === "EMAIL" ? " " + U.badge("بريد وارد", "info") : ""}${needsReview ? " " + U.badge("بحاجة لمراجعة", "warn") : ""}</td>
-        <td>${U.esc(f.toLabel)}</td>
+        <td>${U.esc(U.maskSensitiveText(f.toLabel))}</td>
         <td class="small">${U.esc(f.createdAt)}<br>${U.fmtSize(f.size)}</td>
         <td>${U.badge(sl, sc)}${f.lastError ? `<div class="small muted">${U.esc(U.maskSensitiveText(f.lastError))}</div>` : ""}</td>
         <td><div class="row-actions">
@@ -308,7 +326,7 @@ window.AT_PAGES = (() => {
   function filterArchive(val) {
     archiveQ = val;
     const rows = buildArchiveRows(archiveQ);
-    window.UI.setRegion("archiveTableRegion", window.UI.table(["الجمعية", "الولاية", "النوع", "التأشيرة", "تاريخ الاعتماد", "الرئيس / NIN", "طباعة"], rows, "لا توجد سجلات مؤرشفة بعد."));
+    window.UI.setRegion("archiveTableRegion", window.UI.table(["الجمعية", "الولاية", "النوع", "التأشيرة", "تاريخ الاعتماد", "الرئيس / NIN", "المحاضر"], rows, "لا توجد سجلات مؤرشفة بعد."));
   }
 
   function setFilesQ(val) {
@@ -321,9 +339,77 @@ window.AT_PAGES = (() => {
     window.UI.setRegion("filesTableRegion", window.UI.table(["الملف", "التصنيف", "من", "إلى", "التاريخ والحجم", "الحالة", "إجراءات"], buildFilesRows(), "لا توجد ملفات مطابقة."));
   }
 
+  const chartColors = ["#087a67", "#3874c6", "#bb731a", "#8a5bac", "#b04454", "#49717a", "#526044"];
+  const percent = (n, total) => total ? (100 * n / total).toFixed(1).replace(/\.0$/, "") + "٪" : "—";
+
+  function ring(parts, text) {
+    const sum = parts.reduce((a, b) => a + b, 0);
+    let end = 0;
+    const bands = parts.map((n, i) => {
+      const start = end;
+      end += sum ? n / sum * 100 : 0;
+      return `${chartColors[i % chartColors.length]} ${start}% ${end}%`;
+    });
+    return `<div class="stat-ring" style="--segments:${sum ? "conic-gradient(" + bands.join(",") + ")" : "#dce6e3"}"><b dir="ltr">${text}</b></div>`;
+  }
+
+  function distribution(title, items, group) {
+    const counts = new Map();
+    for (const item of items) {
+      const label = group(item) || "غير محدد";
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return `<section class="panel stat-slice"><h3>${title}</h3><div class="ring-layout">
+      ${ring([...counts.values()], items.length)}
+      <ul>${[...counts].map(([label, n], i) => `<li><i style="background:${chartColors[i % chartColors.length]}"></i>
+        <span>${U.esc(label)}</span><b>${n}</b><small dir="ltr">${percent(n, items.length)}</small></li>`).join("") || "<li>لا بيانات</li>"}</ul></div></section>`;
+  }
+
+  function nationalShares(localClubs, localAssemblies, totals) {
+    return [["الجمعيات", localClubs, totals?.associations], ["الجمعيات العامة", localAssemblies, totals?.assemblies]]
+      .map(([title, n, total]) => {
+        const valid = Number.isSafeInteger(total) && total >= n;
+        return `<section class="panel stat-slice ring-layout">
+          ${ring(valid ? [n, total - n] : [], valid ? percent(n, total) : "—")}
+          <div><h3>${title}</h3><div>الولاية <b>${n}</b></div><div>الوطن <b>${valid ? total : "—"}</b></div></div>
+        </section>`;
+      }).join("");
+  }
+
+  function wilayaOverview(A, D, C, Ap, results, Arc) {
+    const user = window.currentUser;
+    window.AT_SYNC?.loadNationalOverviewData?.().then(totals => {
+      if (user !== window.currentUser || !totals) return;
+      const { A, D } = getOverviewDatasets();
+      window.UI.setRegion("nationalShares", nationalShares(A.length, D.length, totals));
+    });
+    const stats = [
+      ["الجمعيات", A.length], ["الجمعيات العامة", D.length], ["محاضر قيد التدقيق", results.filter(r => !r.accredited).length],
+      ["محاضر معتمدة", Arc.length], ["الممثلون المعتمدون", (window.state.representatives || []).filter(r => r.wilaya === user.wilaya && r.status === "APPROVED").length],
+      ["طعون معلقة", Ap.filter(a => a.status === "PENDING").length]
+    ];
+    const labels = {PENDING:"قيد الدراسة", HELD:"منعقدة", APPROVED:"مبرمجة", POSTPONED:"مؤجلة", ARCHIVED:"مؤرشفة", ACCREDITED:"معتمدة", REJECTED:"مرفوضة", CANCELED:"ملغاة", DRAFT:"مسودة"};
+    return window.UI.head("نظرة عامة", U.wName(user.wilaya)) + `<div class="wilaya-stats">
+      <div class="stat-counts">${stats.map(([label, n]) => `<div class="stat"><b>${n}</b><span>${label}</span></div>`).join("")}</div>
+      <div class="stat-charts">
+        ${distribution("حالة الجمعيات", A, a => a.status)}
+        ${distribution("أنواع الجمعيات العامة", D, d => U.gaType(d.type).split(" ")[0])}
+        ${distribution("حالة الملفات", D, d => labels[d.status] || d.status)}
+        ${distribution("المحاضر المعتمدة", Arc, r => r.documentKind === "NO_QUORUM" ? "عدم اكتمال النصاب" : "انعقاد")}
+        ${distribution("الترشحات", C, c => U.decStatus(c.status)[0])}
+        ${distribution("الطعون", Ap, a => U.decStatus(a.status)[0])}
+      </div>
+      <h2>حصة الولاية من الإجمالي الوطني</h2>
+      <div id="nationalShares" class="stat-charts" aria-live="polite">${nationalShares(A.length, D.length)}</div>
+    </div>`;
+  }
+
   const PAGES = {
     overview() {
       const { useNational, A, D, C, Ap, results, Arc } = getOverviewDatasets();
+      if (["DJS-DIRECTOR", "DJS-BUREAU", "INSPECTION"].includes(window.App.role())) {
+        return wilayaOverview(A, D, C, Ap, results, Arc.filter(r => r.inspectionVisa && r.accreditedAt));
+      }
       const pendPV = results.filter(r => !r.accredited).length;
       const conflicts = P.hasPerm("conflicts.view") ? S.detectNinConflicts() : [];
       const lockedAges = D.filter(d => d.type === "AGE" && S.hasPendingAgeAppeal(d.assocId, d.id));
@@ -331,46 +417,30 @@ window.AT_PAGES = (() => {
       const quorumEligible = D.filter(d => S.calculateQuorum(d).quorumRequired > 0);
       const accreditedPct = A.length ? Math.round((Arc.length / A.length) * 100) : 0;
 
-      const roleMeta = window.AT_CONST.ROLES[window.App.role()];
-      const isDir = window.App.role() === "DJS-DIRECTOR";
-      const natA = window.state.cloudSummary?.totals?.associations ?? window.state.associations.length;
-      const locA = window.App.vis(window.state.associations).length;
-
-      const dirSplitter = isDir ? `
+      const adminSelector = window.App.role() === "ADMIN-ALL" ? `
         <div class="scope-split">
-          <button type="button" class="scope-card ${directorScope === "local" ? "active" : ""}" aria-pressed="${directorScope === "local"}" onclick="AT_PAGES.setDirectorScope('local')">
-            <div><b><i class="fas fa-location-dot"></i> المستوى المحلي (الولائي)</b><span>إحصائيات ${U.esc(U.wName(window.currentUser.wilaya))} — ${locA} جمعية</span></div>
-            ${U.badge(directorScope === "local" ? "معروض" : "عرض", directorScope === "local" ? "ok" : "gray")}
+          <button type="button" class="scope-card ${adminOverviewWilaya ? "active" : ""}" aria-pressed="${Boolean(adminOverviewWilaya)}" onclick="AT_PAGES.setAdminOverviewWilaya('${DEFAULT_ADMIN_OVERVIEW_WILAYA}')">
+            <div><b><i class="fas fa-location-dot"></i> أم البواقي (04)</b><span>مؤشرات الولاية</span></div>
           </button>
-          <button type="button" class="scope-card ${directorScope === "national" ? "active" : ""}" aria-pressed="${directorScope === "national"}" onclick="AT_PAGES.setDirectorScope('national')">
-            <div><b><i class="fas fa-globe"></i> المستوى الوطني</b><span>المؤشرات الوطنية الشاملة — ${natA} جمعية عبر الوطن</span></div>
-            ${U.badge(directorScope === "national" ? "معروض" : "عرض", directorScope === "national" ? "ok" : "gray")}
+          <button type="button" class="scope-card ${adminOverviewWilaya ? "" : "active"}" aria-pressed="${!adminOverviewWilaya}" onclick="AT_PAGES.setAdminOverviewWilaya('')">
+            <div><b><i class="fas fa-globe"></i> جميع الولايات</b><span>المؤشرات الوطنية</span></div>
           </button>
-        </div>
-      ` : "";
-
+        </div>` : "";
       const card = (key, val, label, cls = "") => {
         const active = selectedOverviewCard === key;
         return `<button type="button" class="stat clickable ${cls} ${active ? "active-stat" : ""}" data-card-key="${U.esc(key)}" aria-pressed="${active}" onclick="AT_PAGES.selectOverviewCard('${U.esc(key)}')" title="اضغط لعرض التفاصيل مرتبة"><b>${U.esc(val)}</b><span>${U.esc(label)}</span></button>`;
       };
 
       const demoActions = P.hasPerm("settings.manage")
-        ? `<div class="toolbar" style="margin:0">
-             <button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.installDemoModel(1)"><i class="fas fa-database"></i> نموذج 1: الجمعيات والنشاط</button>
-             <button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.installDemoModel(2)"><i class="fas fa-vote-yea"></i> نموذج 2: الانتخابات والطعون</button>
-             <button type="button" class="btn btn-sm btn-blue" onclick="AT_FLOWS.installDemoModel(3)"><i class="fas fa-globe"></i> نموذج 3: المفتشية والتغطية الوطنية</button>
-             <button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.clearDemoData()"><i class="fas fa-trash"></i> تهيئة نظيفة (مسح البيانات)</button>
-           </div>`
+        ? `<button type="button" class="btn btn-blue" onclick="AT_FLOWS.installDemoModel()"><i class="fas fa-database"></i> نماذج التجربة</button>${window.state.meta?.demoModel ? `<button type="button" class="btn" onclick="AT_FLOWS.restorePreviousModel()">استعادة البيانات السابقة</button>` : ""}`
         : "";
-
-      return window.UI.head("نظرة عامة", `النموذج المعتمد: ${U.esc(window.state.meta?.modelName || "نظام خالي")} — الجهة: ${U.roleLabel(window.App.role(), window.currentUser?.wilaya)}`, demoActions)
-        + dirSplitter
-        + (roleMeta?.readOnly ? `<div class="alert alert-info"><i class="fas fa-eye"></i> <b>وضع الرقابة العليا (للقراءة فقط):</b> اضغط على أي بطاقة لعرض تفاصيلها وجداولها مرتبة حسب الولايات.</div>` : "")
-        + (window.App.role() === "INSPECTION" ? `<div class="alert alert-info"><i class="fas fa-clipboard-check"></i> <b>فضاء ${U.esc(U.roleLabel("INSPECTION", window.currentUser?.wilaya))}:</b> مطابقة الوثائق والاعتماد النهائي للمحاضر وتوليد التأشيرة الأوتوماتيكية ورمز QR.</div>` : "")
+      const overviewScopeLabel = useNational ? "المستوى الوطني" : getOverviewScope() === "focus" ? "أم البواقي (04)" : "المستوى الولائي";
+      return window.UI.head("نظرة عامة", `النطاق المعروض: ${overviewScopeLabel} — الجهة: ${U.roleLabel(window.App.role(), window.currentUser?.wilaya)}`, demoActions)
+        + adminSelector
         + (lockedAges.length ? `<div class="alert alert-warn"><i class="fas fa-lock"></i> توجد <b>${lockedAges.length}</b> جمعية انتخابية (AGE) مقفلة تلقائياً بانتظار بت ${lockedWilayas.length > 1 ? "مديري الشباب والرياضة لولايات" : "مدير الشباب والرياضة لولاية"} ${U.esc(lockedWilayas.join("، "))} في الطعون.</div>` : "")
         + (conflicts.length ? `<div class="alert alert-danger"><i class="fas fa-triangle-exclamation"></i> <b>تنبيه تعدد العهدات (NIN):</b> تم رصد <b>${conflicts.length}</b> حالة لنفس رقم التعريف الوطني في رئاسة أكثر من جمعية! <button type="button" class="btn btn-sm btn-danger" onclick="App.go('conflicts')">معاينة الحالات</button></div>` : "")
         + `<div class="cards">
-          ${card("all_assocs", A.length, "جمعية مسجلة (اضغط للعرض)")}
+          ${card("all_assocs", A.length, "جمعية مسجلة")}
           ${card("active_assocs", A.filter(a => a.status === "نشطة").length, "جمعية نشطة")}
           ${card("pending_dos", D.filter(d => d.status === "PENDING").length, "طلبات قيد الدراسة", "warn")}
           ${card("approved_dos", D.filter(d => d.status === "APPROVED").length, "مبرمجة للميدان", "blue")}
@@ -426,7 +496,7 @@ window.AT_PAGES = (() => {
         }
         return `<tr>
           <td><b>${U.esc(m.name)}</b></td>
-          <td class="ltr">${U.esc(U.maskNin(m.nin))}</td>
+          <td class="ltr">${U.esc(window.AT_FLOWS.maskMemberNin(m.nin))}</td>
           <td>${U.esc(m.position)} ${U.badge(catMeta.label.split("(")[0].trim(), catMeta.badgeClass)}</td>
           <td>${paidCell}</td>
           <td>${P.hasPerm("members.remove") ? `<button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.removeMember('${U.esc(d.id)}',${i})">شطب مسبب</button>` : ""}</td>
@@ -436,12 +506,12 @@ window.AT_PAGES = (() => {
       return window.UI.head("الأعضاء وحساب النصاب القانوني", `${a.name}`, actions)
         + `<div class="quorum-box">
             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-              <span><b>إجمالي المسجلين:</b> ${q.total} • <b>المصوتون:</b> ${q.votingCount} • <b>المسددون:</b> ${q.paidVotingCount} (${paidPct}%) • <b>حاضرون دون تصويت (مستثنون):</b> ${q.nonVotingCount}</span>
+              <span><b>إجمالي المسجلين:</b> ${q.total} • <b>أعضاء الجمعية:</b> ${q.votingCount} • <b>المسددون:</b> ${q.paidVotingCount} (${paidPct}%) • <b>حاضرون دون تصويت (مستثنون):</b> ${q.nonVotingCount}</span>
               <span><b>النصاب القانوني المطلوب (${U.esc(q.ratioLabel)}):</b> <b style="color:var(--primary);font-size:15px">${q.quorumRequired} عضو</b></span>
             </div>
             <div class="quorum-bar"><div class="quorum-fill" style="width:${paidPct}%"></div></div>
           </div>`
-        + `<div class="panel">${window.UI.table(["الاسم", "رقم التعريف (NIN)", "الصفة والفئة", "الاشتراك والتصويت", "إجراء"], rows, "لا يوجد أعضاء مسجلون بعد.")}</div>`;
+        + `<div class="panel">${window.UI.table(["الاسم", "رقم التعريف الوطني", "الصفة والفئة", "الاشتراك والتصويت", "إجراء"], rows, "لا يوجد أعضاء مسجلون بعد.")}</div>`;
     },
 
     assemblies() {
@@ -456,7 +526,7 @@ window.AT_PAGES = (() => {
           <td>
             <b>${U.esc(d.assocName)}</b>
             ${d.repName ? `<div class="small muted">الممثل: ${U.esc(d.repName)}</div>` : ""}
-            ${ageLocked ? `<div style="margin-top:3px">${U.badge("قفل الانتخابية (طعن معلق)", "danger")}</div>` : ""}
+            ${ageLocked ? `<div style="margin-top:3px">${U.badge("طعن معلّق", "danger")}</div>` : ""}
           </td>
           <td>${U.esc(U.gaType(d.type))}</td>
           <td>${U.badge(sl, sc)}</td>
@@ -470,7 +540,7 @@ window.AT_PAGES = (() => {
       });
 
       const headerActions = `
-        <div class="toolbar" style="margin:0">
+        <div class="row-actions">
           <button type="button" class="btn btn-sm ${assembliesViewMode === "table" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('table')"><i class="fas fa-table"></i> جدول</button>
           <button type="button" class="btn btn-sm ${assembliesViewMode === "calendar" ? "btn-primary" : ""}" onclick="AT_PAGES.setAssembliesView('calendar')"><i class="fas fa-calendar-days"></i> تقويم</button>
           ${P.hasPerm("ga.request") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.requestGA()"><i class="fas fa-plus"></i> طلب جمعية عامة</button>` : ""}
@@ -481,7 +551,7 @@ window.AT_PAGES = (() => {
         ? `<div class="panel" id="assembliesPanelRegion">${renderCalendar(allVis)}</div>`
         : `<div class="panel" id="assembliesPanelRegion">${window.UI.table(["الجمعية", "النوع", "الحالة", "الموعد", "النصاب", "المكان", "إجراءات"], rows)}</div>`;
 
-      return window.UI.head("الجمعيات العامة", `${window.App.scopeLabel()} — النصاب والجلسات والمحاضر`, headerActions) + bodyHtml;
+      return window.UI.head("الجمعيات العامة", "", headerActions) + bodyHtml;
     },
 
     candidacies() {
@@ -503,7 +573,7 @@ window.AT_PAGES = (() => {
             ${c.fileId ? `<button type="button" class="btn btn-sm" onclick="AT_MAIL.openFile('${U.esc(c.fileId)}')">الملف</button>` : ""}
             ${needsReview && P.hasPerm("cand.decide") ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_MAIL.verifyInboundEntry('CAND','${U.esc(c.id)}')">تأكيد البيانات</button>` : ""}
             ${P.hasPerm("cand.decide") && c.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideCand('${U.esc(c.id)}',true)">قبول</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideCand('${U.esc(c.id)}',false)">رفض مسبب</button>` : ""}
-            ${P.hasPerm("cand.refer_appeal") && c.status === "REJECTED" ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.referCandAsAppeal('${U.esc(c.id)}')">إحالة كطعن للمدير</button>` : ""}
+            ${P.hasPerm("cand.refer_appeal") && c.status === "REJECTED" ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_FLOWS.referCandAsAppeal('${U.esc(c.id)}')">تقديم طعن</button>` : ""}
           </div></td>
         </tr>`;
       });
@@ -512,19 +582,15 @@ window.AT_PAGES = (() => {
         const needsReview = a.verificationStatus === "needs_review";
         const actions = `${a.fileId ? `<button type="button" class="btn btn-sm" onclick="AT_MAIL.openFile('${U.esc(a.fileId)}')">المرفق</button>` : ""}
           ${needsReview && (P.hasPerm("appeal.decide") || P.hasPerm("appeal.register")) ? `<button type="button" class="btn btn-sm btn-warn" onclick="AT_MAIL.verifyInboundEntry('APPEAL','${U.esc(a.id)}')">مراجعة البيانات</button>` : ""}
-          ${P.hasPerm("appeal.decide") && a.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول وإدراج آلي</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>` : window.App.role() === "INSPECTION" && a.status === "PENDING" ? U.badge("قرار المدير مطلوب", "warn") : ""}`;
+          ${P.hasPerm("appeal.decide") && a.status === "PENDING" ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>` : window.App.role() === "INSPECTION" && a.status === "PENDING" ? U.badge("قرار المدير مطلوب", "warn") : ""}`;
         return `<tr><td><b>${U.esc(a.appellant)}</b></td><td class="ltr">${U.esc(U.maskNin(a.nin))}</td><td>${U.esc(a.assocName)}</td><td>${U.esc(a.subject)}</td><td>${U.badge(sl, sc)}${a.decisionNote ? `<div class="small muted">${U.esc(a.decisionNote)}</div>` : ""}</td><td><div class="row-actions">${actions}</div></td></tr>`;
       });
-      const candHeaderActions = [
-        P.hasPerm("cand.submit") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.addCand()"><i class="fas fa-plus"></i> تسجيل ترشح</button>` : "",
-        P.hasPerm("appeal.register") ? `<button type="button" class="btn btn-warn" onclick="AT_FLOWS.addAppeal()"><i class="fas fa-balance-scale"></i> إيداع وإحالة طعن للمدير</button>` : ""
-      ].filter(Boolean).join(" ");
       return window.UI.head(
         "الترشحات والطعون",
-        "ملفات الترشح والطعون المرتبطة بها في مساحة متابعة موحدة. يحال الطعن مباشرة لمدير الشباب والرياضة للبت فيه.",
-        candHeaderActions
+        "",
+        P.hasPerm("cand.submit") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.addCand()"><i class="fas fa-plus"></i> تسجيل ترشح</button>` : ""
       ) + `<div class="panel"><h3>ملفات الترشح (${rows.length})</h3>${window.UI.table(["المترشح", "رقم التعريف (NIN)", "المنصب", "الجمعية", "الحالة", "إجراءات"], rows)}</div>
-        <div class="panel"><h3>الطعون المحالة للمدير (${appealRows.length})</h3>${window.UI.table(["الطاعن", "رقم التعريف (NIN)", "الجمعية", "الموضوع", "الحالة", "إجراءات"], appealRows)}</div>`;
+        <div class="panel"><h3>الطعون (${appealRows.length})</h3>${window.UI.table(["الطاعن", "رقم التعريف (NIN)", "الجمعية", "الموضوع", "الحالة", "إجراءات"], appealRows)}</div>`;
     },
 
     disputes() {
@@ -539,9 +605,9 @@ window.AT_PAGES = (() => {
           actionHtml += `<button type="button" class="btn btn-sm btn-warn" onclick="AT_MAIL.verifyInboundEntry('APPEAL','${U.esc(a.id)}')">مراجعة البيانات</button>`;
         }
         if (canDecide && a.status === "PENDING") {
-          actionHtml += `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول وإدراج آلي</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>`;
+          actionHtml += `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',true)">قبول</button><button type="button" class="btn btn-sm btn-danger" onclick="AT_FLOWS.decideAppeal('${U.esc(a.id)}',false)">رفض مسبب</button>`;
         } else if (isInsp && a.status === "PENDING") {
-          actionHtml += U.badge("قيد البت الرقابي (للمدير فقط)", "warn");
+          actionHtml += U.badge("بانتظار قرار المدير", "warn");
         }
         return `<tr>
           <td>
@@ -560,7 +626,7 @@ window.AT_PAGES = (() => {
 
       return window.UI.head(
         "الطعون والنزاعات",
-        "البت الحصري لمدير الشباب والرياضة بتعليل مكتوب. قبول الطعن يُدرج المعني آلياً ويرفع القفل عن الانتخابية.",
+        "",
         P.hasPerm("appeal.register") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.addAppeal()"><i class="fas fa-plus"></i> تسجيل وإحالة طعن</button>` : ""
       ) + `<div class="panel">${window.UI.table(["الطاعن", "NIN", "الجمعية", "الموضوع", "الحالة والتعليل", "إجراء"], rows)}</div>`;
     },
@@ -581,28 +647,28 @@ window.AT_PAGES = (() => {
           </td>
           <td>${r.documentKind === "NO_QUORUM" ? "محضر عدم اكتمال النصاب" : U.esc(U.gaType(r.type))}</td>
           <td>${U.esc(r.place || "—")}</td>
-          <td>${U.esc(r.presentCount ?? "—")} / ${U.esc(r.quorumRequired ?? "—")}</td>
-          <td>${ageLocked ? U.badge("مقفل (طعن معلق)", "danger") : U.badge(r.documentKind === "NO_QUORUM" ? "محضر عدم نصاب" : "جاهز لتدقيق الوثائق الست", "warn")}</td>
+          <td>${U.esc(r.presentCount ?? r.openingPresentCount ?? "—")} / ${U.esc(r.quorumRequired ?? "—")}</td>
+          <td>${ageLocked ? U.badge("طعن معلّق", "danger") : U.badge(r.documentKind === "NO_QUORUM" ? "محضر عدم نصاب" : "بانتظار التدقيق", "warn")}</td>
           <td><div class="row-actions">
-            ${canAcc ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.openInspectionWorkbench('${U.esc(r.id)}')"><i class="fas fa-clipboard-check"></i> ${r.documentKind === "NO_QUORUM" ? "تدقيق محضر عدم النصاب" : "تدقيق واعتماد (6 وثائق)"}</button>` : U.badge("بانتظار المفتشية", "gray")}
+            ${canAcc ? `<button type="button" class="btn btn-sm btn-primary" onclick="AT_FLOWS.openInspectionWorkbench('${U.esc(r.id)}')"><i class="fas fa-clipboard-check"></i> ${r.documentKind === "NO_QUORUM" ? "تدقيق محضر عدم النصاب" : "تدقيق واعتماد"}</button>` : U.badge("بانتظار المفتشية", "gray")}
           </div></td>
         </tr>`;
       });
 
       return window.UI.head(
-        "التدقيق والاعتماد (المفتشية)",
-        "يخضع الاعتماد لقفل التحقق من الوثائق الست الإجبارية ومرجع التأشيرة (>= 3 أحرف) وخلو الانتخابية من الطعون.",
+        "التدقيق والاعتماد",
+        "",
         ""
-      ) + `<div class="panel"><h3>محاضر بانتظار التدقيق والاعتماد (${pend.length})</h3>${window.UI.table(["الجمعية", "النوع", "المكان", "الحضور/النصاب", "الحالة", "إجراء"], pr, "لا توجد محاضر بانتظار الاعتماد.")}</div>`;
+      ) + `<div class="panel"><h3>محاضر بانتظار التدقيق (${pend.length})</h3>${window.UI.table(["الجمعية", "النوع", "المكان", "الحضور/النصاب", "الحالة", "إجراء"], pr, "لا توجد محاضر بانتظار الاعتماد.")}</div>`;
     },
 
     archive() {
       const rows = buildArchiveRows(archiveQ);
       return window.UI.head(
-        "الأرشيف الدائم والمحاضر الرسمية",
-        "السجلات المنقولة آلياً فور اعتماد المفتشية بعد تنظيف بيانات الجلسة المؤقتة.",
+        "الأرشيف الدائم",
+        "",
         `<input class="form-input" id="arcq" aria-label="بحث في الأرشيف" placeholder="بحث في الأرشيف…" value="${U.esc(archiveQ)}" oninput="AT_PAGES.filterArchive(this.value)"><button type="button" class="btn" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>`
-      ) + `<div class="panel" id="archiveTableRegion">${window.UI.table(["الجمعية", "الولاية", "النوع", "التأشيرة", "تاريخ الاعتماد", "الرئيس / NIN", "طباعة"], rows, "لا توجد سجلات مؤرشفة بعد.")}</div>`;
+      ) + `<div class="panel" id="archiveTableRegion">${window.UI.table(["الجمعية", "الولاية", "النوع", "التأشيرة", "تاريخ الاعتماد", "الرئيس / NIN", "المحاضر"], rows, "لا توجد سجلات مؤرشفة بعد.")}</div>`;
     },
 
     "rep-requests"() {
@@ -628,7 +694,8 @@ window.AT_PAGES = (() => {
         <td class="ltr">${U.esc(r.email || "—")}</td>
         <td class="ltr">${hideRepCodes ? U.badge("مخفي", "gray") : `<code>${U.esc(r.accessCode || "—")}</code>`}</td>
         <td>${U.badge("معتمد للتطبيق", "ok")}</td>
-        ${P.hasPerm("entities.manage") ? `<td><button type="button" class="btn btn-sm btn-blue" onclick="AT_FLOWS.regenRepresentative('${U.esc(r.id)}')">توليد وإرسال رمز جديد</button></td>` : ""}
+        ${P.hasPerm("entities.manage") ? `<td><button type="button" class="btn btn-sm btn-blue" onclick="AT_FLOWS.regenRepresentative('${U.esc(r.id)}')">توليد وإرسال رمز جديد</button>
+          <button type="button" class="btn btn-sm" onclick="AT_FLOWS.editRegisteredEmail('representative','${U.esc(r.id)}')">تعديل البريد</button></td>` : ""}
       </tr>`);
       const rejectedRows = rejectedReps.map(r => `<tr>
         <td><b>${U.esc(r.fullName)}</b></td><td>${U.esc(r.grade || "—")}</td><td>${U.esc(U.wName(r.wilaya))}</td>
@@ -636,8 +703,8 @@ window.AT_PAGES = (() => {
       </tr>`);
 
       return window.UI.head(
-        "ممثلي المديرية",
-        "مراجعة طلبات تسجيل الممثلين واعتماد الحسابات أو رفضها بتعليل، وإدارة الممثلين المعتمدين.",
+        "ممثلو المديرية",
+        "",
         P.hasPerm("rep.register") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.registerRepresentative()"><i class="fas fa-user-plus"></i> تسجيل ممثل جديد</button>` : ""
       )
       + `<div class="panel"><h3>طلبات التسجيل بانتظار الاعتماد (${pendingReps.length})</h3>${window.UI.table(["الاسم واللقب", "الرتبة / الصفة", "الولاية", "البريد", "الحالة", "الإجراء"], pendingRows, "لا توجد طلبات تسجيل معلقة.")}</div>`
@@ -655,42 +722,34 @@ window.AT_PAGES = (() => {
           return targetRole === window.App.role() && (!scope || scope === String(u.wilaya));
         }
         if (target.startsWith("ASSOC:")) return target.slice(6) === u.assocId || target.slice(6) === u.entityId;
+        if (target.startsWith("ENTITY:")) return target.slice(7) === u.entityId;
         if (target === "ASSOCIATIONS") return window.App.role() === "CLUB";
-        return true;
+        if (target === "MEMBERS") return window.App.role() === "CLUB";
+        return target === u.wilaya || target === `W:${u.wilaya}`;
       });
-
-      const rows = mine.map(n => `<tr>
-        <td class="small">${U.esc(n.sentAt)}</td>
-        <td><b>${U.esc(n.title)}</b></td>
-        <td>${U.esc(n.body)}</td>
-        <td>${U.esc(n.by)}</td>
-      </tr>`);
-
       return window.UI.head(
-        "مركز الإشعارات والتنبيهات",
-        "التنبيهات الفورية الصادرة عن النظام أو الجهات الوصية.",
-        P.hasPerm("notices.send") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.sendGlobalNotice()"><i class="fas fa-paper-plane"></i> إرسال إشعار جماعي</button>` : ""
-      ) + `<div class="panel">${window.UI.table(["التاريخ والوقت", "العنوان", "نص الإشعار", "المصدر"], rows, "لا توجد إشعارات.")}</div>`;
+        "الإشعارات",
+        "",
+        P.hasPerm("notices.send") ? `<button type="button" class="btn btn-primary" onclick="AT_FLOWS.sendNotice()"><i class="fas fa-paper-plane"></i> إشعار جديد</button>` : ""
+      ) + `<div class="panel">${mine.length ? mine.map(n => `<div class="alert alert-info"><b>${U.esc(U.maskSensitiveText(n.title))}</b> <span class="small muted">— ${U.esc(n.sentAt)} • ${U.esc(n.by || "")}</span><br>${U.esc(U.maskSensitiveText(n.body))}</div>`).join("") : `<div class="empty">لا توجد إشعارات.</div>`}</div>`;
     },
 
     files() {
       const rows = buildFilesRows();
-      const s = P.getSettings();
       return window.UI.head(
         "الملفات والبريد الإلكتروني",
-        `التخزين السحابي عبر Google Drive والبيانات الوصفية فقط في Realtime Database (الحد الأقصى: ${s.maxFileKB} كيلوبايت).`,
-        `${P.hasPerm("files.sync_inbox") ? `<button type="button" class="btn btn-blue" onclick="AT_MAIL.syncInbox()"><i class="fas fa-rotate"></i> مزامنة البريد الوارد</button>` : ""}
+        "",
+        `${P.hasPerm("files.sync_inbox") && !M.isDriveOnly() ? `<button type="button" class="btn btn-blue" onclick="AT_MAIL.syncInbox()"><i class="fas fa-rotate"></i> مزامنة البريد الوارد</button>` : ""}
          ${P.hasPerm("files.upload") ? `<button type="button" class="btn btn-primary" onclick="AT_MAIL.uploadFile()"><i class="fas fa-upload"></i> رفع ملف</button>` : ""}`
       )
-      + `<div class="alert alert-info">البريد المركزي: <b class="ltr">${U.esc(s.centralEmail)}</b> — الوضع: ${s.mailMode === "central" ? "بريد مركزي موحّد" : "بريد خاص بكل جهة"}</div>
-         <div class="toolbar">
+      + `         <div class="toolbar">
            <input class="form-input" id="fsq" aria-label="بحث في الملفات" placeholder="بحث في الملفات…" value="${U.esc(filesQ)}" oninput="AT_PAGES.setFilesQ(this.value)">
            <select class="form-input" aria-label="تصفية حسب التصنيف" onchange="AT_PAGES.setFilesC(this.value)">
              <option value="">كل التصنيفات</option>
-             ${window.AT_CONST.FILE_CATS.map(c => `<option value="${U.esc(c)}" ${c === filesC ? "selected" : ""}>${U.esc(c)}</option>`).join("")}
+             ${[...new Set([...window.AT_CONST.FILE_CATS, ...window.AT_CONST.INSPECTION_ATTACHMENTS, "مستند تصحيحي"])].map(c => `<option value="${U.esc(c)}" ${c === filesC ? "selected" : ""}>${U.esc(c)}</option>`).join("")}
            </select>
          </div>
-         <div class="panel" id="filesTableRegion">${window.UI.table(["الملف", "التصنيف", "من", "إلى", "التاريخ والحجم", "الحالة", "إجراءات"], rows)}</div>`;
+         <div class="panel" id="filesTableRegion">${window.UI.table(["الملف", "التصنيف", "من", "إلى", "التاريخ والحجم", "الحالة", "إجراءات"], rows, "لا توجد ملفات مطابقة.")}</div>`;
     }
   };
 
@@ -698,14 +757,21 @@ window.AT_PAGES = (() => {
     PAGES,
     setAssembliesView,
     setCalendarMonth,
-    setDirectorScope,
-    getOverviewScope,
-    getOverviewDatasets,
     selectOverviewCard,
+    getOverviewDatasets,
+    setAdminOverviewWilaya,
     toggleCalGroup,
     filterAssocs,
     filterArchive,
     setFilesQ,
-    setFilesC
+    setFilesC,
+    resetViewState: () => {
+      selectedOverviewCard = null;
+      adminOverviewWilaya = DEFAULT_ADMIN_OVERVIEW_WILAYA;
+      assocQ = "";
+      archiveQ = "";
+      filesQ = "";
+      filesC = "";
+    }
   };
 })();

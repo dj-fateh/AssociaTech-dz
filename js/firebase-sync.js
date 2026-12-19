@@ -1,15 +1,58 @@
 /* ===================== محرك المزامنة السحابية Firebase Realtime Database (مقيّد بالولاية + حل التعارضات) ===================== */
 window.AT_SYNC = (() => {
   const U = window.AT_UTILS;
-  const COLS = window.AT_CONFIG.collections;
+  const COLS = window.AT_CONFIG?.collections || {
+    clubs: "associatech_dz_clubs",
+    dossiers: "associatech_dz_dossiers",
+    governance: "associatech_dz_governance",
+    files: "associatech_dz_files",
+    archive: "associatech_dz_archive",
+    audit: "associatech_dz_audit",
+    fieldReports: "associatech_dz_field_reports"
+  };
+
+  const DEFAULT_FB_DB_URL = "https://associatech-dz-djf-default-rtdb.europe-west1.firebasedatabase.app/";
+  const STATE_PATH = window.AT_CONFIG?.statePath || "associatech_dz/portal_state";
 
   const inFlightOps = new Set();
   const seenDocMeta = new Map(); // docKey -> { updatedAt, rev }
   let lastSyncTime = null;
   let lastSyncError = "";
   let isSyncing = false;
-  let nationalLoaded = false;
+  let overviewRequest = null, overviewExpiry = 0;
   let unsubscribers = [];
+
+  function sanitizeKey(raw, fallback = "item") {
+    const cleaned = String(raw ?? "")
+      .trim()
+      .replace(/[.#$/[\]]/g, "_")
+      .replace(/\s+/g, "_");
+    return cleaned || fallback;
+  }
+
+  function sanitizePayloadForRtdb(val, depth = 0) {
+    if (val === undefined || typeof val === "function" || typeof val === "symbol") {
+      return null;
+    }
+    if (val === null || typeof val !== "object") {
+      return val;
+    }
+    if (depth > 25) return null;
+
+    if (Array.isArray(val)) {
+      return val.map(item => sanitizePayloadForRtdb(item, depth + 1));
+    }
+
+    const out = {};
+    Object.keys(val).forEach((k, idx) => {
+      const safeKey = sanitizeKey(k, `key_${idx}`);
+      const nextVal = k==="name" && val.labelBox ? "عضو" : sanitizePayloadForRtdb(val[k], depth + 1);
+      if (nextVal !== undefined) {
+        out[safeKey] = nextVal;
+      }
+    });
+    return out;
+  }
 
   function getLastSyncTime() {
     return lastSyncTime;
@@ -27,9 +70,18 @@ window.AT_SYNC = (() => {
   }
 
   function scopedCollectionRef(colName, wilaya) {
-    const nodeRef = window.FB.ref(window.FB.db, colName);
+    const safeCol = sanitizeKey(colName, "col");
+    const nodeRef = window.FB.ref(window.FB.db, safeCol);
     if (!wilaya || wilaya === "00" || typeof window.FB.query !== "function") return nodeRef;
-    return window.FB.query(nodeRef, window.FB.orderByChild("wilaya"), window.FB.equalTo(wilaya));
+    return window.FB.query(nodeRef, window.FB.orderByChild("wilaya"), window.FB.equalTo(String(wilaya)));
+  }
+
+  function getDataSyncQueue() {
+    return window.AT_STATE.getSyncQueue().filter(op => op.kind !== "EMAIL_NOTICE");
+  }
+
+  function getNoticeQueue() {
+    return window.AT_STATE.getSyncQueue().filter(op => op.kind === "EMAIL_NOTICE");
   }
 
   function setCloud(ok, label = "") {
@@ -40,7 +92,7 @@ window.AT_SYNC = (() => {
       return;
     }
     const dirtyCount = Number(window.state?.sessionDirty?.count || 0);
-    const queueCount = window.AT_STATE.getSyncQueue().length;
+    const queueCount = getDataSyncQueue().length;
     const mode = window.AT_PERMS.getSettings().syncMode || "realtime";
 
     if (!ok) {
@@ -67,17 +119,20 @@ window.AT_SYNC = (() => {
     const clubsByWilaya = {};
     const heldByWilaya = {};
     (window.state.associations || []).forEach(a => {
-      clubsByWilaya[a.wilaya] = (clubsByWilaya[a.wilaya] || 0) + 1;
+      const wKey = sanitizeKey(a.wilaya || "00", "00");
+      clubsByWilaya[wKey] = (clubsByWilaya[wKey] || 0) + 1;
     });
     (window.state.archive || []).forEach(r => {
-      heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
+      const wKey = sanitizeKey(r.wilaya || "00", "00");
+      heldByWilaya[wKey] = (heldByWilaya[wKey] || 0) + 1;
     });
     (window.state.results || []).filter(r => r.accredited).forEach(r => {
       if (!window.state.archive.some(arc => arc.pvId === r.id)) {
-        heldByWilaya[r.wilaya] = (heldByWilaya[r.wilaya] || 0) + 1;
+        const wKey = sanitizeKey(r.wilaya || "00", "00");
+        heldByWilaya[wKey] = (heldByWilaya[wKey] || 0) + 1;
       }
     });
-    return {
+    return sanitizePayloadForRtdb({
       rev: Number(window.state.meta?.rev || 1),
       updatedAt: new Date().toISOString(),
       originDevice: U.getDeviceId(),
@@ -94,8 +149,8 @@ window.AT_SYNC = (() => {
       },
       clubsByWilaya,
       heldByWilaya,
-      settings: window.state.settings
-    };
+      settings: window.AT_PERMS.withoutBridgeSecrets(window.state.settings)
+    });
   }
 
   function shouldAcceptDoc(docKey, data) {
@@ -118,7 +173,7 @@ window.AT_SYNC = (() => {
       setCloud(false);
       return false;
     }
-    const dirty = window.state.sessionDirty || window.AT_STATE.emptyDirty();
+    const dirty = window.AT_STATE.normalizeDirty(window.state.sessionDirty);
     if (!forceAll && Number(dirty.count || 0) === 0) {
       setCloud(true);
       return true;
@@ -134,21 +189,13 @@ window.AT_SYNC = (() => {
       const nextRev = Number(window.state.meta?.rev || 0) + 1;
 
       window.state.meta = {
+        ...window.state.meta, // retain the local model label and backup reference
         schemaVersion: window.AT_STATE.SCHEMA_VERSION,
         rev: nextRev,
         updatedAt: nowIso,
         originDevice: myDevice,
         actor: window.currentUser?.username || "system"
       };
-
-      // إذا كان إحلال شمولياً (forceAll)، نقوم بتنظيف العقد الأساسية أولاً لتجنب بقاء معطيات النموذج القديم
-      if (forceAll) {
-        updates[COLS.clubs] = {};
-        updates[COLS.dossiers] = {};
-        updates[COLS.files] = {};
-        updates[COLS.archive] = {};
-        updates[COLS.fieldReports] = {};
-      }
 
       // 1) الجمعيات المتأثرة + المحذوفة
       const affectedClubIds = forceAll
@@ -161,13 +208,14 @@ window.AT_SYNC = (() => {
 
       const existingClubIds = new Set(window.state.associations.map(a => a.id));
       affectedClubIds.forEach(cid => {
-        const club = window.state.associations.find(a => a.id === cid);
-        const docKey = `club:${cid}`;
+        const safeCid = sanitizeKey(cid, "club_unknown");
+        const docKey = `club:${safeCid}`;
         seenDocMeta.set(docKey, { updatedAt: nowIso, rev: nextRev });
 
+        const club = window.state.associations.find(a => a.id === cid);
         if (!club || !existingClubIds.has(cid)) {
           const wFallback = window.currentUser?.wilaya || (dirty.wilayas && dirty.wilayas[0]) || "00";
-          updates[`${COLS.clubs}/${cid}`] = {
+          updates[`${COLS.clubs}/${safeCid}`] = sanitizePayloadForRtdb({
             clubId: cid,
             wilaya: wFallback,
             deleted: true,
@@ -175,7 +223,7 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          };
+          });
           return;
         }
 
@@ -184,7 +232,7 @@ window.AT_SYNC = (() => {
         const clubAppeals = window.state.appeals.filter(p => p.assocId === cid);
         const clubResults = window.state.results.filter(r => r.assocId === cid);
 
-        updates[`${COLS.clubs}/${cid}`] = {
+        updates[`${COLS.clubs}/${safeCid}`] = sanitizePayloadForRtdb({
           clubId: club.id,
           wilaya: club.wilaya,
           status: club.status,
@@ -197,18 +245,21 @@ window.AT_SYNC = (() => {
           rev: nextRev,
           originDevice: myDevice,
           opId
-        };
+        });
 
         clubDossiers.forEach(d => {
-          updates[`${COLS.dossiers}/${d.id}`] = {
+          const safeDid = sanitizeKey(d.id, "dossier");
+          updates[`${COLS.dossiers}/${safeDid}`] = sanitizePayloadForRtdb({
             dossierId: d.id,
             assocId: d.assocId,
             wilaya: d.wilaya,
             status: d.status,
             type: d.type,
+            assemblyNumber:d.assemblyNumber||"",fiscalYear:d.fiscalYear||"",fiscalPeriod:d.fiscalPeriod||"",
+            inspectionVisa:d.inspectionVisa||"",approvedReportId:d.approvedReportId||"",approvedArchiveId:d.approvedArchiveId||"",
             submittedAt: d.submittedAt,
             updatedAt: nowIso
-          };
+          });
         });
       });
 
@@ -217,10 +268,11 @@ window.AT_SYNC = (() => {
         const scopeWilayas = forceAll ? ["00"] : (dirty.wilayas?.length ? dirty.wilayas : [window.currentUser?.wilaya || "00"]);
         scopeWilayas.forEach(w => {
           const isNatScope = !w || w === "00";
-          const govDocId = isNatScope ? "national_summary" : `wilaya_${w}`;
+          const safeW = sanitizeKey(w || "00", "00");
+          const govDocId = isNatScope ? "national_summary" : `wilaya_${safeW}`;
           seenDocMeta.set(`gov:${govDocId}`, { updatedAt: nowIso, rev: nextRev });
 
-          updates[`${COLS.governance}/${govDocId}`] = {
+          updates[`${COLS.governance}/${govDocId}`] = sanitizePayloadForRtdb({
             scope: govDocId,
             wilaya: w || "00",
             accounts: isNatScope ? window.state.accounts : window.state.accounts.filter(a => a.wilaya === w),
@@ -228,22 +280,23 @@ window.AT_SYNC = (() => {
             directorates: isNatScope ? window.state.directorates : window.state.directorates.filter(d => d.wilaya === w),
             representatives: isNatScope ? window.state.representatives : window.state.representatives.filter(r => r.wilaya === w),
             notifications: window.state.notifications.slice(0, 150),
-            settings: window.state.settings,
+            settings: window.AT_PERMS.withoutBridgeSecrets(window.state.settings),
             permissions: window.state.permissions,
             updatedAt: nowIso,
             rev: nextRev,
             originDevice: myDevice,
             opId
-          };
+          });
         });
       }
 
       // 3) الملفات الوصفية
       if (forceAll || dirty.files) {
         window.state.files.slice(0, 80).forEach(f => {
+          const safeFid = sanitizeKey(f.id, "file");
           const { dataBase64, ...cleanMeta } = f;
-          seenDocMeta.set(`file:${f.id}`, { updatedAt: nowIso, rev: nextRev });
-          updates[`${COLS.files}/${f.id}`] = {
+          seenDocMeta.set(`file:${safeFid}`, { updatedAt: nowIso, rev: nextRev });
+          updates[`${COLS.files}/${safeFid}`] = sanitizePayloadForRtdb({
             fileId: f.id,
             wilaya: f.wilaya || "00",
             assocId: f.assocId || "",
@@ -253,40 +306,50 @@ window.AT_SYNC = (() => {
             rev: nextRev,
             originDevice: myDevice,
             opId
-          };
+          });
         });
       }
 
       // 4) الأرشيف الدائم
-      if (forceAll || dirty.archive) {
-        (window.state.archive || []).slice(0, 120).forEach(arc => {
+      // Corrections append a single child. A normal approval writes only its new archive.
+      for (const arc of window.state.archive || []) {
+        const path = `${COLS.archive}/${sanitizeKey(arc.id, "arc")}`;
+        if (forceAll || dirty.archive || dirty.archiveIds.includes(arc.id)) {
           seenDocMeta.set(`arc:${arc.id}`, { updatedAt: nowIso, rev: nextRev });
-          updates[`${COLS.archive}/${arc.id}`] = { ...arc, updatedAt: nowIso };
-        });
+          updates[path] = sanitizePayloadForRtdb({ ...arc, updatedAt: nowIso });
+        } else if (dirty.correctionIds.length) {
+          for (const id of dirty.correctionIds) {
+            const item = arc.corrections?.[id];
+            if (item?.originalArchiveId !== arc.id) continue;
+            updates[`${path}/corrections/${sanitizeKey(id)}`] = sanitizePayloadForRtdb(item);
+          }
+        }
       }
 
       // 5) السجل الرقمي
       if (forceAll || dirty.audit) {
         const w = window.currentUser?.wilaya || "00";
+        const safeW = sanitizeKey(w, "00");
         const ym = new Date().toISOString().slice(0, 7).replace("-", "");
-        updates[`${COLS.audit}/logs_${w}_${ym}`] = {
+        updates[`${COLS.audit}/logs_${safeW}_${ym}`] = sanitizePayloadForRtdb({
           wilaya: w,
           logs: window.state.auditLogs.filter(l => w === "00" || l.wilaya === w).slice(0, 60),
           updatedAt: nowIso
-        };
+        });
       }
 
       // 6) ملخص المنصة الخفيف
-      updates["associatech_dz/portal_state"] = {
+      updates[STATE_PATH] = sanitizePayloadForRtdb({
         summary: buildPlatformSummary(),
         rev: nextRev,
         updatedAt: nowIso
-      };
+      });
 
       await window.FB.update(window.FB.ref(window.FB.db), updates);
 
       window.state.sessionDirty = window.AT_STATE.emptyDirty();
       window.AT_STATE.dequeueSyncOp("RTDB_FLUSH");
+      window.AT_STATE.dequeueSyncOp("FIRESTORE_FLUSH");
       window.AT_STATE.persistLocal();
       lastSyncTime = new Date().toLocaleTimeString("fr-DZ");
       lastSyncError = "";
@@ -302,7 +365,7 @@ window.AT_SYNC = (() => {
         label: `دفعة تعديلات سحابية (${dirty.count || 1})`,
         lastError: lastSyncError
       });
-      setCloud(true);
+      setCloud(false);
       window.AT_STATE.emit("sync:status", { ok: false, error: lastSyncError });
       return false;
     } finally {
@@ -365,6 +428,12 @@ window.AT_SYNC = (() => {
     window.state.candidates = Array.from(candMap.values()).filter(c => !deletedIds.has(c.assocId));
     window.state.appeals = Array.from(appealMap.values()).filter(p => !deletedIds.has(p.assocId));
     window.state.results = Array.from(resMap.values()).filter(r => !deletedIds.has(r.assocId));
+    // RTDB listeners may deliver reports before the associated club is loaded.
+    const knownReports = (window.state.fieldReports || []).filter(r => !deletedIds.has(r.assocId));
+    if (knownReports.length) mergeFieldReports({
+      exists: () => true,
+      forEach: fn => knownReports.forEach(r => fn({ key: sanitizeKey(r.id), val: () => r }))
+    }, true);
     return true;
   }
 
@@ -384,7 +453,7 @@ window.AT_SYNC = (() => {
       if (Array.isArray(g.representatives)) g.representatives.forEach(r => r?.id && repMap.set(r.id, r));
       if (Array.isArray(g.notifications)) g.notifications.forEach(n => n?.id && nMap.set(n.id, n));
       if (g.scope === "national_summary" || idKey === "national_summary") {
-        if (g.settings) window.state.settings = { ...window.state.settings, ...g.settings };
+        if (g.settings) window.state.settings = { ...window.state.settings, ...window.AT_PERMS.withoutBridgeSecrets(g.settings) };
         if (g.permissions) window.state.permissions = { ...window.state.permissions, ...g.permissions };
       }
     };
@@ -446,16 +515,22 @@ window.AT_SYNC = (() => {
     let changed = false;
     const arcMap = new Map((window.state.archive || []).map(x => [x.id, x]));
     iterateSnapshotDocs(archiveSnap, (ad, key) => {
-      if (ad?.id && shouldAcceptDoc(`arc:${ad.id}`, ad)) {
-        arcMap.set(ad.id, ad);
-        changed = true;
-      }
+      if (!ad?.id) return;
+      const old = arcMap.get(ad.id);
+      const incoming = shouldAcceptDoc(`arc:${ad.id}`, ad);
+      const corrections = { ...old?.corrections, ...ad.corrections };
+      // An appended correction doesn't change the original timestamp.
+      if (!incoming && old && Object.keys(corrections).length === Object.keys(old.corrections || {}).length) return;
+      const merged = { ...(incoming || !old ? ad : old) };
+      if (Object.keys(corrections).length) merged.corrections = corrections;
+      arcMap.set(ad.id, merged);
+      changed = true;
     });
     if (changed) window.state.archive = Array.from(arcMap.values());
     return changed;
   }
 
-  function mergeFieldReports(reportsSnap) {
+  function mergeFieldReports(reportsSnap, replay = false) {
     if (!reportsSnap || !reportsSnap.exists()) return false;
     let changed = false;
     const results = new Map(window.state.results.map(r => [r.id, r]));
@@ -463,7 +538,7 @@ window.AT_SYNC = (() => {
     const fieldReportsMap = new Map((window.state.fieldReports || []).map(r => [r.id, r]));
 
     iterateSnapshotDocs(reportsSnap, (report, key) => {
-      if (!report?.id || !report.assocId || !shouldAcceptDoc(`field-report:${key}`, report)) return;
+      if (!report?.id || !report.assocId || (!replay && !shouldAcceptDoc(`field-report:${key}`, report))) return;
 
       fieldReportsMap.set(report.id, {
         ...report,
@@ -477,25 +552,28 @@ window.AT_SYNC = (() => {
       });
 
       const existing = results.get(report.id);
-      if (!existing || !existing.accredited) {
-        results.set(report.id, {
-          ...report,
-          source: "APP",
-          accredited: false,
-          documentKind: report.documentKind || (report.isCancelledForQuorum ? "NO_QUORUM" : "PV"),
-          place: report.place || report.reportData?.place || "",
-          presentCount: Number(report.presentCount ?? report.reportData?.presentCount ?? 0),
-          quorumRequired: Number(report.quorumRequired ?? report.reportData?.quorumRequired ?? 0),
-          updatedAt: report.updatedAt || report.submittedAt
-        });
-      }
-
       const dossier = dossiers.get(report.dossierId);
-      if (dossier && report.dossierStatus) {
+      const round = Number(report.convocationRound || 1);
+      const currentRound = Number(dossier?.convocationRound || 1);
+      const accredited = existing?.accredited || (window.state.archive || []).some(a => a.pvId === report.id);
+      const currentAssignment = dossier && dossier.assocId === report.assocId && dossier.wilaya === report.wilaya &&
+        (!dossier.repId || dossier.repId === report.repId) && round === currentRound &&
+        (!dossier.repSession || report.sessionId === "RS-" + dossier.repSession.codeHash.slice(0, 32));
+      const expectedStatus = report.documentKind === "NO_QUORUM" || report.isCancelledForQuorum ? "POSTPONED" : "HELD";
+      const applicable = currentAssignment && ["APPROVED", expectedStatus].includes(dossier.status) &&
+        report.dossierStatus === expectedStatus &&
+        !Array.from(results.values()).some(r => r.id !== report.id && r.dossierId === dossier.id &&
+          Number(r.convocationRound || 1) === round);
+      // Retain stale submissions in the field log, not in the inspection approval queue.
+      if (!accredited && applicable) {
+        results.set(report.id, { ...fieldReportsMap.get(report.id) });
         dossiers.set(dossier.id, {
-          ...dossier,
-          status: report.dossierStatus,
-          secondConvocationDate: report.secondConvocationDate || dossier.secondConvocationDate
+          ...dossier, status: expectedStatus,
+          outcome: report.outcome || dossier.outcome,
+          ...(expectedStatus === "POSTPONED" && round === 1 ? {
+            secondConvocationDate: report.secondConvocationDate || dossier.secondConvocationDate,
+            noQuorumReportId: report.id
+          } : {})
         });
       }
       changed = true;
@@ -507,29 +585,6 @@ window.AT_SYNC = (() => {
       window.state.dossiers = Array.from(dossiers.values());
     }
     return changed;
-  }
-
-  async function safeGet(refOrQuery, fallbackRef) {
-    if (!window.FB) return null;
-    try {
-      const snap = await window.FB.get(refOrQuery);
-      if (snap && snap.exists()) return snap;
-      if (fallbackRef && refOrQuery !== fallbackRef) {
-        const fbSnap = await window.FB.get(fallbackRef);
-        if (fbSnap && fbSnap.exists()) return fbSnap;
-      }
-      return snap;
-    } catch (err) {
-      console.warn("Query fallback to direct ref due to:", err);
-      if (fallbackRef) {
-        try {
-          return await window.FB.get(fallbackRef);
-        } catch (e) {
-          return null;
-        }
-      }
-      return null;
-    }
   }
 
   async function pullFromCloudOnStartup() {
@@ -548,49 +603,49 @@ window.AT_SYNC = (() => {
         await flushSessionChanges(false);
       }
 
-      const stateSnap = await safeGet(window.FB.stateRef);
-      if (stateSnap && stateSnap.exists() && stateSnap.val()?.summary) {
+      const stateRefTarget = window.FB.stateRef || window.FB.ref(window.FB.db, STATE_PATH);
+      const stateSnap = await window.FB.get(stateRefTarget);
+      if (stateSnap.exists() && stateSnap.val()?.summary) {
         const sum = stateSnap.val().summary;
         window.state.cloudSummary = sum;
         if (sum.rev) window.state.meta.rev = Math.max(Number(window.state.meta.rev || 1), Number(sum.rev));
-        if (sum.settings) window.state.settings = { ...window.state.settings, ...sum.settings };
+        if (sum.settings) window.state.settings = { ...window.state.settings, ...window.AT_PERMS.withoutBridgeSecrets(sum.settings) };
       }
 
       if (scope.preLogin) {
-        const govSnap = await safeGet(window.FB.ref(window.FB.db, COLS.governance));
-        if (govSnap) mergeGovDocs([govSnap]);
-        if ((!stateSnap || !stateSnap.exists()) && (!govSnap || !govSnap.exists() || !govSnap.hasChildren())) {
+        const govSnap = await window.FB.get(window.FB.ref(window.FB.db, COLS.governance));
+        mergeGovDocs([govSnap]);
+        if (!stateSnap.exists() && (!govSnap.exists() || !govSnap.hasChildren())) {
           await flushSessionChanges(true);
         }
       } else if (scope.isNat) {
         const [clubsSnap, govSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          safeGet(window.FB.ref(window.FB.db, COLS.clubs)),
-          safeGet(window.FB.ref(window.FB.db, COLS.governance)),
-          safeGet(window.FB.ref(window.FB.db, COLS.files)),
-          safeGet(window.FB.ref(window.FB.db, COLS.archive)),
-          safeGet(window.FB.ref(window.FB.db, COLS.fieldReports))
+          window.FB.get(window.FB.ref(window.FB.db, COLS.clubs)),
+          window.FB.get(window.FB.ref(window.FB.db, COLS.governance)),
+          window.FB.get(window.FB.ref(window.FB.db, COLS.files)),
+          window.FB.get(window.FB.ref(window.FB.db, COLS.archive)),
+          window.FB.get(window.FB.ref(window.FB.db, COLS.fieldReports))
         ]);
-        if (clubsSnap) mergeClubSnapshot(clubsSnap);
-        if (govSnap) mergeGovDocs([govSnap]);
-        if (filesSnap) mergeFilesSnapshot(filesSnap);
-        if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
-        if (reportsSnap) mergeFieldReports(reportsSnap);
-        nationalLoaded = true;
+        mergeClubSnapshot(clubsSnap);
+        mergeGovDocs([govSnap]);
+        mergeFilesSnapshot(filesSnap);
+        mergeArchiveSnapshot(archiveSnap);
+        mergeFieldReports(reportsSnap);
       } else {
         const w = scope.wilaya;
         const [clubsSnap, natGovSnap, wGovSnap, filesSnap, archiveSnap, reportsSnap] = await Promise.all([
-          safeGet(scopedCollectionRef(COLS.clubs, w), window.FB.ref(window.FB.db, COLS.clubs)),
-          safeGet(window.FB.ref(window.FB.db, `${COLS.governance}/national_summary`)),
-          safeGet(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${w}`)),
-          safeGet(scopedCollectionRef(COLS.files, w), window.FB.ref(window.FB.db, COLS.files)),
-          safeGet(scopedCollectionRef(COLS.archive, w), window.FB.ref(window.FB.db, COLS.archive)),
-          safeGet(scopedCollectionRef(COLS.fieldReports, w), window.FB.ref(window.FB.db, COLS.fieldReports))
+          window.FB.get(scopedCollectionRef(COLS.clubs, w)),
+          window.FB.get(window.FB.ref(window.FB.db, `${COLS.governance}/national_summary`)),
+          window.FB.get(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${sanitizeKey(w, "00")}`)),
+          window.FB.get(scopedCollectionRef(COLS.files, w)),
+          window.FB.get(scopedCollectionRef(COLS.archive, w)),
+          window.FB.get(scopedCollectionRef(COLS.fieldReports, w))
         ]);
-        if (clubsSnap) mergeClubSnapshot(clubsSnap);
-        if (natGovSnap || wGovSnap) mergeGovDocs([natGovSnap, wGovSnap].filter(Boolean));
-        if (filesSnap) mergeFilesSnapshot(filesSnap);
-        if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
-        if (reportsSnap) mergeFieldReports(reportsSnap);
+        mergeClubSnapshot(clubsSnap);
+        mergeGovDocs([natGovSnap, wGovSnap]);
+        mergeFilesSnapshot(filesSnap);
+        mergeArchiveSnapshot(archiveSnap);
+        mergeFieldReports(reportsSnap);
       }
 
       window.AT_STATE.persistLocal();
@@ -600,39 +655,31 @@ window.AT_SYNC = (() => {
       setCloud(true);
       window.AT_STATE.emit("sync:loading", false);
       window.AT_STATE.emit("state:changed", { source: "remote" });
+      void window.AT_FLOWS?.restoreMemberNames?.();
       return true;
     } catch (e) {
       lastSyncError = e?.message || "فشلت المزامنة الأولية";
       console.warn("فشلت المزامنة الأولية:", e);
       isSyncing = false;
-      setCloud(true);
+      setCloud(false);
       window.AT_STATE.emit("sync:loading", false);
       return false;
     }
   }
 
+  // Local accounts receive two counts only, never other wilayas' records.
   async function loadNationalOverviewData() {
-    if (!window.FB || nationalLoaded) return false;
-    try {
-      const [clubsSnap, archiveSnap] = await Promise.all([
-        safeGet(window.FB.ref(window.FB.db, COLS.clubs)),
-        safeGet(window.FB.ref(window.FB.db, COLS.archive))
-      ]);
-      if (clubsSnap) mergeClubSnapshot(clubsSnap);
-      if (archiveSnap) mergeArchiveSnapshot(archiveSnap);
-      nationalLoaded = true;
-      window.AT_STATE.persistLocal();
-      window.AT_STATE.emit("state:changed", { source: "remote" });
-      return true;
-    } catch {
-      return false;
+    if (!overviewRequest || Date.now() >= overviewExpiry) {
+      overviewExpiry = Date.now() + 30000;
+      overviewRequest = window.AT_MAIL.overviewTotals().then(data => data?.ok ? data : null).catch(() => null);
     }
+    return overviewRequest;
   }
 
   function stopListeners() {
     unsubscribers.forEach(fn => { try { fn(); } catch {} });
     unsubscribers = [];
-    nationalLoaded = false;
+    overviewRequest = null;
   }
 
   function attachRealtimeListeners() {
@@ -649,16 +696,18 @@ window.AT_SYNC = (() => {
       window.AT_STATE.persistLocal();
       setCloud(true);
       window.AT_STATE.emit("state:changed", { source: "remote" });
+      void window.AT_FLOWS?.restoreMemberNames?.();
     };
 
     try {
+      const stateRefTarget = window.FB.stateRef || window.FB.ref(window.FB.db, STATE_PATH);
       unsubscribers.push(
-        window.FB.onValue(window.FB.stateRef, snap => {
+        window.FB.onValue(stateRefTarget, snap => {
           if (!snap.exists()) return;
           const sum = snap.val()?.summary;
           if (!sum || sum.originDevice === U.getDeviceId()) return;
           window.state.cloudSummary = sum;
-          if (sum.settings) window.state.settings = { ...window.state.settings, ...sum.settings };
+          if (sum.settings) window.state.settings = { ...window.state.settings, ...window.AT_PERMS.withoutBridgeSecrets(sum.settings) };
           onRemoteChange();
         })
       );
@@ -690,7 +739,7 @@ window.AT_SYNC = (() => {
           window.FB.onValue(window.FB.ref(window.FB.db, `${COLS.governance}/national_summary`), snap => {
             if (mergeGovDocs([snap])) onRemoteChange();
           }),
-          window.FB.onValue(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${w}`), snap => {
+          window.FB.onValue(window.FB.ref(window.FB.db, `${COLS.governance}/wilaya_${sanitizeKey(w, "00")}`), snap => {
             if (mergeGovDocs([snap])) onRemoteChange();
           }),
           window.FB.onValue(scopedCollectionRef(COLS.files, w), snap => {
@@ -727,34 +776,82 @@ window.AT_SYNC = (() => {
       ? await window.AT_MAIL.retryPendingFiles()
       : { total: 0, succeeded: 0 };
 
-    const noticeOps = window.AT_STATE.getSyncQueue().filter(x => x.kind === "EMAIL_NOTICE" && x.payload);
-    let noticesOk = 0;
-    for (const op of noticeOps) {
-      const r = await window.AT_MAIL.bridgePost(op.payload);
-      if (r.ok && r.confirmed) {
-        window.AT_STATE.dequeueSyncOp(op.id);
-        noticesOk++;
-      }
-    }
-
     setCloud(Boolean(window.FB && fsOk));
     window.App?.render?.();
-    const msg = `Firebase Realtime DB: ${fsOk ? "متزامن" : "معلّق"} | الملفات: ${mailRes.succeeded}/${mailRes.total} | البريد: ${noticesOk}/${noticeOps.length}`;
+    const msg = `Firebase Realtime DB: ${fsOk ? "متزامن" : "معلّق"} | الملفات: ${mailRes.succeeded}/${mailRes.total}`;
     window.UI?.toast?.(msg, fsOk && mailRes.succeeded === mailRes.total ? "ok" : "warn");
   }
 
+  let retryingNotices = false;
+
+  async function retryEmailNotices(noticeId = "") {
+    if (retryingNotices || !window.AT_MAIL?.canRetryNotices()) return;
+    const user = window.currentUser;
+    const noticeOps = getNoticeQueue().filter(op => op.payload && (!noticeId || noticeId === op.id));
+    let noticesOk = 0;
+    retryingNotices = true;
+    try {
+      for (const op of noticeOps) {
+        if (user !== window.currentUser || !window.AT_MAIL.canRetryNotices()) break;
+        const result = await window.AT_MAIL.postNotice(op.payload, op.id, true);
+        if (user !== window.currentUser) return;
+        if (result.ok && result.confirmed) {
+          window.AT_STATE.dequeueSyncOp(op.id);
+          await window.AT_MAIL.clearDeliveredRecipient?.(op.payload);
+          noticesOk++;
+        } else {
+          window.AT_STATE.enqueueSyncOp({ ...op, lastError: result.error || "تعذّر تأكيد إرسال البريد" });
+        }
+      }
+    } finally {
+      retryingNotices = false;
+    }
+    openSyncQueueModal();
+    window.UI?.toast?.(`تأكّد إرسال ${noticesOk} من ${noticeOps.length} إشعارًا بالبريد.`, noticesOk === noticeOps.length ? "ok" : "warn");
+  }
+
+  async function clearCloudDemoData() {
+    if (!window.FB) return false;
+    const removals = [
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.clubs)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.dossiers)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.governance)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.files)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.archive)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.audit)),
+      window.FB.remove(window.FB.ref(window.FB.db, COLS.fieldReports)),
+      window.FB.remove(window.FB.stateRef)
+    ];
+    await Promise.all(removals);
+    return true;
+  }
+
   function openSyncQueueModal() {
-    const queue = window.AT_STATE.getSyncQueue();
+    const queue = getDataSyncQueue();
+    const notices = getNoticeQueue();
+    const driveOnly = window.AT_MAIL?.isDriveOnly();
+    const canRetryNotices = window.AT_MAIL?.canRetryNotices();
+    const demoNoticeRouting = window.AT_MAIL?.usesDemoNoticeRouting();
     const dirtyCount = Number(window.state?.sessionDirty?.count || 0);
     const mode = window.AT_PERMS.getSettings().syncMode || "realtime";
     const scope = getActiveScope();
+    const mailErrors = {
+      MAIL_ADDRESS_MISSING_OR_INVALID: "عنوان المستلم المسجّل مفقود أو غير صالح",
+      MAIL_RECIPIENT_NOT_FOUND: "لم يجد الجسر سجل المستلم المحدد",
+      MAIL_MODE_CHANGED: "تغيّر وضع التوجيه منذ إنشاء الإشعار. راجع الوجهة قبل إعادة إرساله.",
+      BRIDGE_SESSION_REQUIRED: "يلزم ربط اعتماد الجسر لهذا الحساب",
+      DRIVE_STORAGE_NOT_CONFIRMED: "لم يؤكد الجسر حفظ الملف في Drive",
+      MAIL_REPORT_NOT_FOUND: "المحضر غير متاح بعد في الأرشيف السحابي"
+    };
 
-    const rows = queue.map(q => `<tr>
+    const renderRow = q => `<tr>
       <td><b>${U.esc(q.label)}</b><div class="small muted">${U.esc(q.kind)}</div></td>
-      <td class="small">${U.esc(q.lastError || "—")}</td>
+      <td class="small">${U.esc(q.lastError === "BRIDGE_SESSION_REQUIRED" && q.kind === "FILE_UPLOAD" ? "يلزم ربط اعتماد Drive لهذا الحساب؛ الملف لم يُرفع بعد" : mailErrors[q.lastError] || q.lastError || "—")}</td>
       <td>${Number(q.retries || 1)}</td>
-      <td class="small">${U.esc((q.updatedAt || "").replace("T", " ").slice(0, 19))}</td>
-    </tr>`);
+      <td class="small">${U.esc((q.updatedAt || "").replace("T", " ").slice(0, 19))}
+        ${canRetryNotices && q.kind === "EMAIL_NOTICE" && q.payload ? `<button type="button" class="btn btn-sm" data-notice="${U.esc(q.id)}" onclick="AT_SYNC.retryEmailNotices(this.dataset.notice)">إعادة هذه الرسالة</button>` : ""}</td>
+    </tr>`;
+    const columns = ["العملية / الملف", "آخر خطأ مسجّل", "المحاولات", "آخر محاولة"];
 
     window.UI.openModal(
       "حالة المزامنة وطابور العمليات",
@@ -766,13 +863,19 @@ window.AT_SYNC = (() => {
       </div>
       <div class="alert alert-info">
         <b>نطاق الاستعلام الفعّال:</b> ${scope.isNat ? "الوطن كامل (صلاحية وطنية)" : `مقيّد بولاية ${U.esc(U.wName(scope.wilaya))}`}<br>
-        <b>العنوان المعتمد:</b> <code class="ltr">${U.esc(window.FB?.dbUrl || window.AT_CONFIG.firebase.databaseURL)}</code><br>
+        <b>العنوان المعتمد:</b> <code class="ltr">${U.esc(window.FB?.dbUrl || window.AT_CONFIG?.firebase?.databaseURL || DEFAULT_FB_DB_URL)}</code><br>
         <b>آخر مزامنة ناجحة:</b> ${U.esc(lastSyncTime || "عند الفتح")}
         ${lastSyncError ? `<br><span style="color:var(--danger)"><b>آخر خطأ:</b> ${U.esc(lastSyncError)}</span>` : ""}
       </div>
-      ${window.UI.table(["العملية / الملف", "تفاصيل الخطأ", "المحاولات", "آخر محاولة"], rows, "طابور إعادة المحاولة فارغ — جميع العمليات متزامنة.")}
+      ${window.UI.table(columns, queue.map(renderRow), "لا توجد عمليات بيانات أو ملفات في طابور إعادة المحاولة.")}
+      ${notices.length ? `
+        <h3>إشعارات البريد غير المرسلة (${notices.length})</h3>
+        <p class="small muted">${driveOnly ? "الإرسال بالبريد معطّل لهذا الحساب. بقيت هذه الإشعارات للمراجعة." : demoNoticeRouting ? "تُرسل إشعارات التجربة إلى بريد الفئة المستقبلة. قد تتطلّب العمليات الأخرى ربط الجسر." : canRetryNotices ? "يمكن إعادة محاولة إرسال الإشعارات من الزر أدناه." : "إعادة إرسال الإشعارات تتطلّب ربط اعتماد جسر يتيح البريد."}</p>
+        ${window.UI.table(columns, notices.map(renderRow))}
+      ` : ""}
       <div class="modal-actions">
-        <button type="button" class="btn btn-primary" onclick="AT_SYNC.retrySyncQueue()"><i class="fas fa-rotate"></i> إعادة محاولة المزامنة الآن</button>
+        <button type="button" class="btn btn-primary" onclick="AT_SYNC.retrySyncQueue()"><i class="fas fa-rotate"></i> مزامنة البيانات والملفات</button>
+        ${canRetryNotices && notices.some(op => op.payload) ? '<button type="button" class="btn" onclick="AT_SYNC.retryEmailNotices()">إعادة إرسال إشعارات البريد</button>' : ""}
         <button type="button" class="btn" onclick="UI.closeModal()">إغلاق</button>
       </div>`,
       true
@@ -790,7 +893,10 @@ window.AT_SYNC = (() => {
     stopListeners,
     onSessionOpened,
     startRealtime,
+    getDataSyncQueue,
     retrySyncQueue,
+    retryEmailNotices,
+    clearCloudDemoData,
     openSyncQueueModal
   };
 })();

@@ -2,96 +2,235 @@
 window.AT_MAIL = (() => {
   const U = window.AT_UTILS;
 
+  const DEFAULT_CENTRAL_EMAIL = "djaghalifateh@gmail.com";
+  const DEFAULT_TEST_ROUTING = {
+    enabled: true,
+    central: "djaghalifateh@gmail.com",
+    representative: "billallouaar81@gmail.com",
+    association: "champdetirainmlila@gmail.com",
+    members: "popip0001000@gmail.com"
+  };
+
   function settings() {
-    return window.AT_PERMS.getSettings();
+    return window.AT_PERMS?.getSettings?.() || {};
+  }
+
+  function routeKindFor(target) {
+    return target?.routeKind || (target?.grade || target?.fullName ? "representative" : target?.accessCode?.startsWith("CLB") || String(target?.id || "").startsWith("club-") ? "association" : "");
   }
 
   function effectiveMail(target) {
     const s = settings();
     if (target?.forceEmail && target?.email) return target.email;
-    const test = window.AT_CONFIG.testMailRouting;
+    const test = window.AT_CONFIG?.testMailRouting || DEFAULT_TEST_ROUTING;
     if (test?.enabled) {
-      const kind = target?.routeKind || (target?.grade || target?.fullName ? "representative" : target?.accessCode?.startsWith("CLB") || String(target?.id || "").startsWith("club-") ? "association" : "");
+      const kind = routeKindFor(target);
       if (kind && test[kind]) return test[kind];
     }
-    return (s.mailMode === "perEntity" && target?.email) ? target.email : (s.centralEmail || window.AT_CONFIG.centralEmail);
+    return (s.mailMode === "perEntity" && target?.email)
+      ? target.email
+      : (s.centralEmail || window.AT_CONFIG?.centralEmail || DEFAULT_CENTRAL_EMAIL);
+  }
+
+  let bridgeCredential = "";
+  let bridgeDriveOnly = false;
+  let bridgeIdentity = null;
+  let noticeMode = "demo";
+
+  async function callStaticBridge(payload, user, credential) {
+    const url = window.AT_CONFIG?.staticBridgeUrl;
+    if (!url) return { ok: false, error: "BRIDGE_URL_MISSING" };
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          ...payload,
+          ...(user ? { portalAuth: { credential, role: user.role, username: user.username } } : {})
+        })
+      });
+      if (!response.ok) return { ok: false, error: `HTTP_${response.status}` };
+      const result = await response.json();
+      return { ...result, confirmed: result?.ok === true };
+    } catch {
+      return { ok: false, confirmed: false, error: "BRIDGE_NETWORK_ERROR" };
+    }
+  }
+
+  let bridgeConnecting = null;
+
+  function bridgeConnected() {
+    return Boolean(bridgeCredential && bridgeIdentity === window.currentUser);
+  }
+
+  async function authorizeBridge() {
+    const user = window.currentUser;
+    if (!user) return false;
+    const input = await window.UI.formModal({
+      title: "ربط البريد والملفات",
+      desc: "أدخل اعتماد الجسر الذي سلّمك إياه مسؤول المنصة لهذا الحساب.",
+      ok: "ربط",
+      fields: [{ id: "bridgeCredential", label: "اعتماد الجسر", type: "password", required: true }]
+    });
+    if (!input || user !== window.currentUser) return false;
+    const credential = input.bridgeCredential;
+    const result = await callStaticBridge({ action: "authorize" }, user, credential);
+    if (user !== window.currentUser) return false;
+    if (!result.ok) {
+      window.UI.toast(`تعذّر ربط البريد والملفات (${result.error}).`, "err");
+      return false;
+    }
+    bridgeCredential = credential;
+    bridgeIdentity = user;
+    bridgeDriveOnly = result.driveOnly === true;
+    window.UI.toast(bridgeDriveOnly ? "تم ربط ملفات Drive لهذا الحساب." : "تم ربط البريد والملفات لهذا الحساب.", "ok");
+    window.App?.render?.();
+    return true;
+  }
+
+  function connectBridge() {
+    if (bridgeConnecting) return bridgeConnecting;
+    bridgeConnecting = authorizeBridge().finally(() => { bridgeConnecting = null; });
+    return bridgeConnecting;
+  }
+
+  async function ensureBridge() {
+    return bridgeConnected() || await connectBridge();
+  }
+
+  function isDriveOnly() {
+    const user = window.currentUser;
+    return (user?.role === "ADMIN-ALL" && user.username === "admin") ||
+      Boolean(bridgeCredential && bridgeIdentity === user && bridgeDriveOnly);
+  }
+
+  function canRetryNotices() {
+    return Boolean(window.currentUser && !isDriveOnly());
+  }
+
+  function usesDemoNoticeRouting() {
+    return noticeMode === "demo";
+  }
+
+  function disconnectBridge() {
+    bridgeCredential = "";
+    bridgeDriveOnly = false;
+    bridgeIdentity = null;
+  }
+
+  function demoRequest(payload) {
+    const user = window.currentUser;
+    if (!user) return Promise.resolve({ ok: false, error: "BRIDGE_SESSION_REQUIRED" });
+    return callStaticBridge({ ...payload, action: "demoBridge", operation: payload.action,
+      demoKey: window.AT_CONFIG.demoBridgeKey,
+      demoRole: user.role, demoWilaya: user.wilaya, demoAssocId: user.assocId || "" });
+  }
+
+  async function bridgeRequest(payload) {
+    if (!bridgeConnected()) {
+      if (["upload", "file"].includes(payload.action)) return demoRequest(payload);
+      return { ok: false, error: "BRIDGE_SESSION_REQUIRED" };
+    }
+    const identity = bridgeIdentity;
+    const result = await callStaticBridge(payload, identity, bridgeCredential);
+    if (identity === bridgeIdentity && result.error === "BRIDGE_CREDENTIAL_REJECTED") {
+      disconnectBridge();
+    }
+    return result;
   }
 
   async function bridgePost(payload) {
-    const s = settings();
-    const url = s.bridgeUrl || window.AT_CONFIG.bridgeUrl;
-    if (!url) return { ok: false, confirmed: false, error: "BRIDGE_URL_MISSING" };
+    const test = window.AT_CONFIG?.testMailRouting || DEFAULT_TEST_ROUTING;
+    const testRecipient = payload.testRouting && Object.hasOwn(test, payload.routeKind) && typeof test[payload.routeKind] === "string"
+      ? test[payload.routeKind] : null;
+    return bridgeRequest({ ...payload, to: testRecipient ?? payload.to, action: payload.type === "FILE" ? "upload" : "mail" });
+  }
 
-    const bodyPayload = {
-      ...payload,
-      key: s.bridgeKey || window.AT_CONFIG.bridgeKey,
-      central: s.centralEmail || window.AT_CONFIG.centralEmail
+  function bridgeGet(params) {
+    return bridgeRequest(params);
+  }
+
+  async function getNoticeRouting() {
+    const result = await callStaticBridge({ action: "noticeRouting" });
+    if (result.ok && ["demo", "registered"].includes(result.mode)) noticeMode = result.mode;
+    return result;
+  }
+
+  async function noticeSettings(settings) {
+    const result = await bridgeRequest({ action: "noticeSettings", settings });
+    if (result.ok) noticeMode = result.routing.mode;
+    return result;
+  }
+
+  async function postNotice(payload, noticeId, interactive = false) {
+    if (!window.currentUser || isDriveOnly()) return Promise.resolve({ ok: false, error: "MAIL_DISABLED" });
+    const routeByType = { APPEAL_DECISION: "members", INVITES: "members", REP_ASSIGN: "representative", GA_REQUEST: "association", PV_ACCREDITED: "association" };
+    const routeKind = payload.recipient?.kind || routeByType[payload.type] || payload.routeKind;
+    if (!routeKind) return { ok: false, error: "MAIL_RECIPIENT_NOT_FOUND" };
+    const routing = payload.mode ? { ok: true, mode: payload.mode } : await getNoticeRouting();
+    if (!routing.ok) return routing;
+    const request = {
+      mode: routing.mode, noticeId, routeKind: routeKind === "appeal" ? "members" : routeKind, subject: payload.subject, body: payload.body
     };
+    if (routing.mode === "demo") {
+      return demoRequest({ action: "notice", ...request, recipient: payload.recipient,
+        noticeType: payload.type, reportId: payload.reportId, correctionId: payload.correctionId });
+    }
+    if (interactive && !await ensureBridge()) return { ok: false, error: "BRIDGE_SESSION_REQUIRED" };
+    if (isDriveOnly()) return { ok: false, error: "MAIL_DISABLED" };
+    // An appeal may have been removed from the active list after the decision.
+    // The old queues did not store its actual address; never fall back to central mail.
+    if (payload.type === "APPEAL_DECISION" && routing.mode === "registered" && !payload.recipient) {
+      if (!payload.registeredEmail) return { ok: false, error: "MAIL_ADDRESS_MISSING_OR_INVALID" };
+      return bridgeRequest({ action: "mail", to: payload.registeredEmail, subject: payload.subject, body: payload.body });
+    }
+    if (!payload.recipient) return { ok: false, error: "MAIL_RECIPIENT_NOT_FOUND" };
+    return bridgeRequest({ action: "registeredNotice", ...request, recipient: payload.recipient, reportId: payload.reportId, correctionId: payload.correctionId });
+  }
 
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
-      let r;
-      try {
-        r = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(bodyPayload),
-          signal: controller.signal
-        });
-      } finally {
-        clearTimeout(timeout);
-      }
-      if (!r.ok) {
-        return { ok: false, confirmed: false, error: `HTTP_${r.status}` };
-      }
-      const j = await r.json();
-      if (!j || !j.ok) {
-        return { ...(j || {}), ok: false, confirmed: false, error: j?.error || "BRIDGE_REJECTED" };
-      }
-      return { ...j, ok: true, confirmed: true };
-    } catch (err) {
-      return { ok: false, confirmed: false, error: err?.message || "NETWORK_OR_CORS_ERROR" };
+  async function clearDeliveredRecipient(payload) {
+    const ref = payload?.recipient;
+    if (ref?.kind !== "appeal") return;
+    const club = window.state?.associations?.find(a => a.id === ref.assocId);
+    if (club?.appealMailRecipients?.[ref.id]) {
+      delete club.appealMailRecipients[ref.id];
+      await window.AT_STATE.saveState({ clubId: club.id });
     }
   }
 
-  async function bridgeGet(params) {
-    const s = settings();
-    const url = s.bridgeUrl || window.AT_CONFIG.bridgeUrl;
-    if (!url) throw new Error("BRIDGE_URL_MISSING");
-    const q = new URLSearchParams({ ...params, key: s.bridgeKey || window.AT_CONFIG.bridgeKey });
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
-    let r;
-    try {
-      r = await fetch(`${url}?${q}`, { signal: controller.signal });
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (!r.ok) throw new Error(`HTTP_${r.status}`);
-    return r.json();
-  }
-
-  function sendMail(subject, body, target, type = "NOTICE") {
-    return bridgePost({
+  function sendMail(subject, body, target, type = "NOTICE", options = {}) {
+    if (isDriveOnly()) return Promise.resolve({ ok: false, error: "MAIL_DISABLED" });
+    const to = effectiveMail(target);
+    const test = window.AT_CONFIG?.testMailRouting || DEFAULT_TEST_ROUTING;
+    const payload = {
       type,
-      to: effectiveMail(target),
+      to,
+      routeKind: target?.routeKind || (target?.forceEmail ? "" : routeKindFor(target)),
+      testRouting: test.enabled === true && !target?.forceEmail,
       subject: `[AssociaTech-DZ] ${subject}`,
-      body
-    }).then(res => {
+      body,
+      recipient: target?.recipient,
+      registeredEmail: type === "APPEAL_DECISION" ? target?.email : undefined,
+      mode: options.mode,
+      reportId: options.reportId, correctionId: options.correctionId
+    };
+    const noticeId = U.uid("MAIL-NOTICE");
+    return postNotice(payload, noticeId, true).then(async res => {
       if (!res.ok) {
         window.AT_STATE?.enqueueSyncOp?.({
-          id: `MAIL-NOTICE-${Date.now().toString(36)}`,
+          id: noticeId,
           kind: "EMAIL_NOTICE",
           label: subject,
           lastError: res.error || "تعذّر إرسال البريد",
-          payload: { type, to: effectiveMail(target), subject: `[AssociaTech-DZ] ${subject}`, body }
+          payload
         });
-      }
+      } else if (res.confirmed) await clearDeliveredRecipient(payload);
       return res;
     });
   }
 
+  /* IndexedDB للتخزين المحلي السريع للملفات الثنائية دون إثقال السحابة */
   const idb = () => new Promise((res, rej) => {
     const r = indexedDB.open("atdz_files", 1);
     r.onupgradeneeded = () => {
@@ -168,20 +307,21 @@ window.AT_MAIL = (() => {
   }
 
   function resolveRecipient(key) {
+    const fallbackEmail = settings().centralEmail || window.AT_CONFIG?.centralEmail || DEFAULT_CENTRAL_EMAIL;
     const [k, id] = String(key || "").split(":");
     if (k === "ent") {
       const e = window.state.entities.find(x => x.id === id);
-      return e && { label: window.AT_UTILS.entityLabel(e.type, e.wilaya), email: e.email, wilaya: e.wilaya, assocId: "" };
+      return e && { label: window.AT_UTILS.entityLabel(e.type, e.wilaya), email: e.email || "", wilaya: e.wilaya, assocId: "", routeKind: ({ INSPECTION: "inspection", DIRECTORATE: "directorate", BUREAU: "bureau" })[e.type], recipient: { kind: ({ INSPECTION: "inspection", DIRECTORATE: "directorate", BUREAU: "bureau" })[e.type], id: e.id, wilaya: e.wilaya } };
     }
     if (k === "assoc") {
       const a = window.state.associations.find(x => x.id === id);
-      return a && { label: a.name, email: a.email, wilaya: a.wilaya, assocId: a.id };
+      return a && { label: a.name, email: a.email || "", wilaya: a.wilaya, assocId: a.id, routeKind: "association", recipient: { kind: "association", id: a.id, wilaya: a.wilaya } };
     }
     if (k === "rep") {
       const r = window.state.representatives.find(x => x.id === id);
-      return r && { label: r.fullName, email: r.email, wilaya: r.wilaya, assocId: "" };
+      return r && { label: r.fullName, email: r.email || "", wilaya: r.wilaya, assocId: "", routeKind: "representative", recipient: { kind: "representative", id: r.id, wilaya: r.wilaya } };
     }
-    return { label: "الإدارة المركزية لوزارة الرياضة", email: settings().centralEmail, wilaya: "00", assocId: "" };
+    return { label: "الإدارة المركزية لوزارة الرياضة", email: fallbackEmail, wilaya: "00", assocId: "", routeKind: "central" };
   }
 
   function visibleFiles() {
@@ -191,33 +331,41 @@ window.AT_MAIL = (() => {
     return window.state.files.filter(f => f.fromUser === u.username || f.wilaya === u.wilaya);
   }
 
-  async function deliver(meta, blob) {
+  async function deliver(meta, blob, interactive = false) {
     const rec = resolveRecipient(meta.toKey);
     const b64 = await toB64(blob);
-    const mailTo = effectiveMail(rec);
-    const res = await bridgePost({
+    const routing = bridgeConnected() ? { ok: true, mode: "registered" } : await getNoticeRouting();
+    const connected = bridgeConnected() || (routing.ok && routing.mode === "demo") || (interactive && await ensureBridge());
+    const mailTo = isDriveOnly() || meta.storageOnly ? "" : rec?.email || "";
+    const res = connected ? await bridgePost({
       type: "FILE",
       to: mailTo,
+      storageOnly: !!meta.storageOnly,
+      routeKind: meta.storageOnly ? undefined : rec?.routeKind,
+      recipient: meta.storageOnly ? undefined : rec?.recipient,
       subject: `[AssociaTech-DZ] ${meta.subject}`,
       body: `من: ${window.AT_UTILS.roleLabel(meta.fromRole, meta.wilaya)}\nإلى: ${meta.toLabel}\nالتصنيف: ${meta.category}\n${meta.note || ""}`,
       fileName: meta.name,
       mimeType: meta.mime,
       dataBase64: b64,
       meta: { id: meta.id, wilaya: meta.wilaya, assocId: meta.assocId, from: meta.fromUser, category: meta.category }
-    });
+    }) : { ok: false, error: routing.error || "BRIDGE_SESSION_REQUIRED" };
 
-    meta.mailTo = mailTo;
+    meta.mailTo = res.mailSent === true ? (res.mailTo || mailTo) : "";
     meta.updatedAt = new Date().toISOString();
-    if (res.ok && res.confirmed) {
-      meta.status = res.id ? "STORED" : "SENT";
-      if (res.id) meta.driveId = res.id;
+    if (res.ok && res.confirmed && res.id) {
+      meta.driveId = res.id;
       if (res.url) meta.driveUrl = res.url;
-      meta.lastError = "";
-      window.AT_STATE?.dequeueSyncOp?.(`FILE:${meta.id}`);
+      meta.status = res.mailError ? "PENDING_RETRY" : "STORED";
+      meta.lastError = res.mailError || "";
+      if (res.mailError) {
+        meta.retryCount = Number(meta.retryCount || 0) + 1;
+        window.AT_STATE?.enqueueSyncOp?.({ id: `FILE:${meta.id}`, kind: "FILE_MAIL", targetId: meta.id, label: meta.name, lastError: res.mailError });
+      } else window.AT_STATE?.dequeueSyncOp?.(`FILE:${meta.id}`);
     } else {
       meta.status = "PENDING_RETRY";
       meta.retryCount = Number(meta.retryCount || 0) + 1;
-      meta.lastError = res.error || "فشل التأكيد من جسر Apps Script";
+      meta.lastError = res.error || "DRIVE_STORAGE_NOT_CONFIRMED";
       window.AT_STATE?.enqueueSyncOp?.({
         id: `FILE:${meta.id}`,
         kind: "FILE_UPLOAD",
@@ -248,6 +396,7 @@ window.AT_MAIL = (() => {
       size: file.size,
       subject: o.subject,
       category: o.category,
+      storageOnly: o.storageOnly === true,
       note: o.note || "",
       fromUser: u.username,
       fromName: u.name,
@@ -271,14 +420,15 @@ window.AT_MAIL = (() => {
     };
 
     await idbPut(meta.id, file);
-    window.UI.toast("جارٍ رفع الملف إلى Google Drive وإرساله عبر الجسر…");
-    await deliver(meta, file);
+    window.UI.toast("جارٍ رفع الملف إلى Google Drive…");
+    await deliver(meta, file, true);
     window.state.files.unshift(meta);
-    window.AT_STATE.logAudit("إرسال ملف", `${meta.name} ← ${meta.toLabel} (${meta.status})`, meta.wilaya);
+    window.AT_STATE.persistLocal();
+    window.AT_STATE.logAudit("رفع ملف", `${meta.name} ← ${meta.toLabel} (${meta.status})`, meta.wilaya);
     window.UI.toast(
       meta.status === "PENDING_RETRY"
-        ? `حُفظ الملف محلياً بانتظار إعادة الإرسال (${meta.lastError}).`
-        : "تم حفظ الملف في Google Drive وإرساله بنجاح.",
+        ? meta.driveId ? "حُفظ الملف في Drive؛ تعذّر إرسال البريد، وبقي للإعادة." : `حُفظ الملف محلياً بانتظار إعادة الإرسال (${meta.lastError}).`
+        : meta.mailTo ? "تم حفظ الملف في Google Drive وإرساله بنجاح." : "تم حفظ الملف في Google Drive بنجاح.",
       meta.status === "PENDING_RETRY" ? "warn" : "ok"
     );
     return meta;
@@ -290,8 +440,8 @@ window.AT_MAIL = (() => {
     }
     const maxKB = Number(settings().maxFileKB || 700);
     const v = await window.UI.formModal({
-      title: "رفع وإرسال ملف",
-      ok: "إرسال",
+      title: isDriveOnly() ? "رفع ملف إلى Drive" : "رفع وإرسال ملف",
+      ok: isDriveOnly() ? "رفع" : "إرسال",
       desc: `يُرفع الملف إلى Google Drive مع حفظ بياناته الوصفية فقط في السحابة. الحد الأقصى: ${maxKB} كيلوبايت.`,
       fields: [
         { id: "f", label: "الملف (PDF أو صورة أو وثيقة)", type: "file", required: true },
@@ -370,13 +520,13 @@ window.AT_MAIL = (() => {
 
   async function resendFile(id) {
     const f = window.state.files.find(x => x.id === id);
-    if (!f) return false;
+    if (!f || f.fromUser !== window.currentUser?.username || !visibleFiles().includes(f) || !window.AT_PERMS.hasPerm("files.upload")) return false;
     const b = await getBlob(f);
     if (!b) {
       window.UI.toast("النسخة المحلية غير متوفرة.", "err");
       return false;
     }
-    await deliver(f, b);
+    await deliver(f, b, true);
     await window.AT_STATE.saveState({ files: true, audit: true });
     window.App.render();
     window.UI.toast(
@@ -387,10 +537,12 @@ window.AT_MAIL = (() => {
   }
 
   async function retryPendingFiles() {
-    const pending = (window.state?.files || []).filter(f => f.status === "PENDING_RETRY" || f.status === "FAILED");
+    const user = window.currentUser;
+    const pending = visibleFiles().filter(f => f.fromUser === user?.username && (f.status === "PENDING_RETRY" || f.status === "FAILED"));
     if (!pending.length) return { total: 0, succeeded: 0 };
     let succeeded = 0;
     for (const f of pending) {
+      if (user !== window.currentUser) break;
       const b = await getBlob(f);
       if (!b) continue;
       await deliver(f, b);
@@ -429,6 +581,7 @@ window.AT_MAIL = (() => {
     window.App.render();
   }
 
+  /* استخراج معزز لوسوم [CAND:رقم_الملف] / [APPEAL:رقم_الملف] و NIN وحالة التحقق */
   function parseInboundItem(item) {
     const subj = String(item.subject || "");
     const body = String(item.body || "");
@@ -486,7 +639,7 @@ window.AT_MAIL = (() => {
       fields: [
         { id: "name", label: "الاسم الكامل", value: item[nameKey] || "", required: true },
         { id: "nin", label: "رقم التعريف الوطني (NIN)", value: item.nin === "غير مرفق" ? "" : (item.nin || ""), required: true },
-        { id: "pos", label: "المنصب / الصفة", type: "select", options: window.AT_CONST.CANDIDACY_POSITIONS.map(t => [t, t]), value: item.position || "رئيس الجمعية", required: true }
+        { id: "pos", label: "المنصب / الصفة", value: item.position || "رئيس الجمعية", required: true }
       ]
     });
     if (!v) return;
@@ -641,15 +794,26 @@ window.AT_MAIL = (() => {
           : "لا توجد رسائل جديدة غير موسومة بـ ATDZ_PROCESSED.",
         total ? (needsReviewCount ? "warn" : "ok") : "info"
       );
-    } catch (err) {
-      console.warn("فشلت مزامنة البريد الوارد:", err);
-      window.UI.toast(`تعذّر الاتصال بجسر البريد: ${err?.message || "تحقق من رابط Apps Script."}`, "err");
+    } catch {
+      window.UI.toast("تعذّر الاتصال بجسر البريد. تحقق من رابط Apps Script.", "err");
     }
   }
 
   return {
     effectiveMail,
+    connectBridge,
+    ensureBridge,
+    bridgeConnected,
+    isDriveOnly,
+    canRetryNotices,
+    usesDemoNoticeRouting,
+    getNoticeRouting,
+    overviewTotals: () => callStaticBridge({ action: "overviewTotals" }),
+    noticeSettings,
+    disconnectBridge,
     bridgePost,
+    postNotice,
+    clearDeliveredRecipient,
     bridgeGet,
     sendMail,
     recipients,
