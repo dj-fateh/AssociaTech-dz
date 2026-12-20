@@ -101,10 +101,12 @@ with sync_playwright() as pw:
     ev('state.appeals.pop(); pending.type=prevType; App.go("audit"); AT_FLOWS.openInspectionWorkbench(pv.id)')
     assert page.locator('.insp-file').count()==0
     assert page.locator('.insp-reviewed').count()==len(ev('AT_CONST.INSPECTION_ATTACHMENTS'))
+    assert page.is_disabled('#inspSubmitBtn')
+    page.check('#inspArchiveConfirmed')
     assert not page.is_disabled('#inspSubmitBtn')
     page.click('#inspSubmitBtn')
     page.wait_for_function("pv.accredited && !document.querySelector('#modal.open')")
-    assert ev('pv.extraFiles.length===0')
+    assert ev('pv.extraFiles.length===0 && pv.paperDocumentsConfirmed===true')
     assert ev('writes.length && Object.keys(writes[0]).filter(k=>k.includes("archive")).length===1')
     ev('''() => { App.go("archive");window.arc=state.archive.find(x=>x.pvId===pv.id);
         window.n=state.archive.length;window.orig=JSON.stringify(arc);AT_FLOWS.openCorrection(arc.id) }''')
@@ -146,6 +148,8 @@ with sync_playwright() as pw:
     page.locator('.insp-reviewed').nth(3).check()
     page.fill('#inspOtherDocs','وثيقة ورقية إضافية')
     assert page.locator('.insp-file').count()==0
+    assert page.is_disabled('#inspSubmitBtn')
+    page.check('#inspArchiveConfirmed')
     page.click('#inspSubmitBtn')
     page.wait_for_function("nq.accredited && !document.querySelector('#modal.open')")
     assert ev('nq.checkedDocs.includes(AT_CONST.INSPECTION_ATTACHMENTS[3]) && nq.checkedDocs.includes("وثيقة ورقية إضافية") && nq.extraFiles.length===0')
@@ -225,6 +229,7 @@ with sync_playwright() as pw:
     assert ev("newReport.totalVotingCount===15 && newReport.presentCount===10 && newReport.quorumRequired===10 && newReport.presentNonVotingCount===1 && newReport.voteItems[0].eligibleVoterCount===5")
     page.check('.insp-reviewed >> nth=1')
     page.fill('#inspOtherDocs','عقد رسمي')
+    page.check('#inspArchiveConfirmed')
     page.click('#inspSubmitBtn')
     page.wait_for_function("newReport.accredited && !document.querySelector('#modal.open')")
     ev('window.newArc=state.archive.find(a=>a.pvId===newReport.id); AT_FLOWS.viewPV(newArc.id)')

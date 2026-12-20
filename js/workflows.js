@@ -1498,8 +1498,8 @@ window.AT_FLOWS = (() => {
       <p>${U.esc(a.reportSummary||a.summary||"")}</p>
       ${documentList("وثائق استلمها الممثل",a.carriedDocs)}
       ${documentList("اطّلع عليها مكتب الجمعيات",Object.values(a.bureauReviewedDocs||{}).map(id=>names.get(id)||id))}
-      ${documentList("وثائق ورقية استلمتها المفتشية وتحققت منها",a.checkedDocs)}
-      <h4>الوثائق الرقمية</h4><ul>${docs||"—"}</ul>`);
+      ${documentList("الوثائق الورقية المستلمة للتحقيق",a.checkedDocs)}
+      `);
   }
 
   function openInspectionWorkbench(pvId) {
@@ -1520,22 +1520,6 @@ window.AT_FLOWS = (() => {
 
     const docsHtml = window.AT_CONST.INSPECTION_ATTACHMENTS.map(label =>
       `<label class="doc-check-item"><input type="checkbox" class="insp-reviewed" value="${U.esc(label)}">${U.esc(label)}</label>`).join("");
-    const refs = Object.values(r.attachmentRefs || {});
-    const portalFiles = (window.state.files || []).filter(f =>
-      f.wilaya === r.wilaya && f.assocId === r.assocId &&
-      ((r.dossierId && f.dossierId === r.dossierId) || refs.some(a => a.fileId === f.id))
-    );
-    const allDossierAtts = [...Object.values(r.attachments || {}), ...Object.values(dossier?.attachments || {}), ...refs];
-    const uniqueAtts = Array.from(new Map(allDossierAtts.map(a => [a.fileId || a.id || a.name, a])).values())
-      .filter(a => !portalFiles.some(f => f.id === (a.fileId || a.id)));
-
-    const attachedListHtml = (uniqueAtts.length || portalFiles.length)
-      ? `<ul style="padding-right:18px;margin:6px 0">
-          ${uniqueAtts.map(a => `<li><b>${U.esc(a.name || a.fileName || a.fileId)}</b> <span class="badge b-info">${U.esc(a.category || "وثيقة التطبيق / الجمعية")}</span> <span class="small muted">(${U.fmtSize(a.size || 0)})</span></li>`).join("")}
-          ${portalFiles.map(f => `<li><b>${U.esc(f.name)}</b> <span class="badge b-ok">${U.esc(f.category)}</span> <button type="button" class="btn btn-sm" onclick="AT_MAIL.openFile('${f.id}')">معاينة الملف</button></li>`).join("")}
-        </ul>`
-      : "";
-
     window.UI.openModal(
       `تدقيق واعتماد محضر — ${r.assocName}`,
       `
@@ -1550,7 +1534,7 @@ window.AT_FLOWS = (() => {
           ${U.esc(U.sharedExclusion(r))}
           ${Object.values(r.voteItems||{}).map(v=>`<p>${U.esc(U.voteSentence(v,r))}</p>`).join("")}
           ${documentList("استلمها الممثل",r.carriedDocs)}
-          ${documentList("اطّلع عليها مكتب الجمعيات",Object.values(dossier?.bureauReviewedDocs||{}).map(id=>portalFiles.find(f=>f.id===id)?.name||uniqueAtts.find(f=>f.id===id)?.name||id))}
+          ${documentList("اطّلع عليها مكتب الجمعيات",Object.values(dossier?.bureauReviewedDocs||{}))}
         </div>
         ${electionResultsHtml(r)}
         <div id="inspQrPreview">${U.renderQrHtml({ ...r, inspectionVisa: autoVisa, visaDate: defaultDate, heldAt: r.heldAt || dossier?.submittedAt })}</div>
@@ -1558,12 +1542,14 @@ window.AT_FLOWS = (() => {
 
       <div class="panel" style="margin-bottom:12px;padding:12px">
         <h3 style="margin-bottom:4px"><i class="fas fa-paperclip"></i> المرفقات</h3>
-        <h4>الوثائق المرسلة إلكترونياً</h4>
-        ${attachedListHtml}
-        <h4>الوثائق الورقية المستلمة والمتحقّق منها</h4>
+        <h4>الوثائق الورقية المستلمة للتحقيق</h4>
         <div class="grid2 inspection-files">${docsHtml}
           <label class="form-label">وثائق ورقية أخرى تم التحقق منها<textarea class="form-input" id="inspOtherDocs" placeholder="وثيقة في كل سطر"></textarea></label>
         </div>
+        <label class="doc-check-item" style="margin-top:12px">
+          <input type="checkbox" id="inspArchiveConfirmed" class="insp-archive-confirmed" onchange="AT_FLOWS.toggleInspectionArchiveConfirmation('${U.esc(r.id)}')">
+          تأكيد معاينة وثائق الأوراق المستلمة وإتمام أرشفتها
+        </label>
       </div>
 
       <div class="grid2" style="margin-top:10px">
@@ -1582,7 +1568,7 @@ window.AT_FLOWS = (() => {
       </div>
       ${autoVisa.length < minLen ? '<div class="alert alert-warn">تعذّر توليد التأشيرة.</div>' : ""}
       <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="inspSubmitBtn" ${ageLocked || autoVisa.length < minLen ? "disabled" : ""} onclick="AT_FLOWS.confirmAccreditation('${U.esc(r.id)}')">
+        <button type="button" class="btn btn-primary" id="inspSubmitBtn" disabled onclick="AT_FLOWS.confirmAccreditation('${U.esc(r.id)}')">
           <i class="fas fa-stamp"></i> الاعتماد النهائي
         </button>
         <button class="btn" type="button" onclick="UI.closeModal()">إلغاء</button>
@@ -1612,6 +1598,17 @@ window.AT_FLOWS = (() => {
     return files;
   }
 
+  function toggleInspectionArchiveConfirmation(pvId) {
+    const r = window.state.results.find(x => x.id === pvId);
+    const checked = Boolean(U.$("inspArchiveConfirmed")?.checked);
+    const ageLocked = r && r.documentKind !== "NO_QUORUM" && S.hasPendingAgeAppeal(r.assocId, r.dossierId);
+    const settings = getSettingsSafe();
+    const minLen = Number(settings.minVisaLength || DEFAULT_MIN_VISA_LEN);
+    const visa = U.$("inspVisa")?.value || "";
+    const button = U.$("inspSubmitBtn");
+    if (button) button.disabled = !checked || Boolean(ageLocked) || visa.length < minLen;
+  }
+
   async function confirmAccreditation(pvId) {
     return runGuarded(`confirmAccreditation:${pvId}`, async () => {
       if (!P.hasPerm("pv.accredit")) return;
@@ -1625,6 +1622,9 @@ window.AT_FLOWS = (() => {
         return window.UI.toast("المحضر لا يطابق الدورة النشطة؛ يحتاج مراجعة.", "err");
       }
       const assoc = findA(r.assocId);
+      if (!U.$("inspArchiveConfirmed")?.checked) {
+        return window.UI.toast("أكد معاينة الوثائق الورقية وإتمام أرشفتها قبل الاعتماد.", "err");
+      }
       const checkedDocs=[...new Set([...Array.from(document.querySelectorAll(".insp-reviewed:checked"),x=>x.value),
         ...(U.$("inspOtherDocs")?.value||"").split("\n").map(x=>x.trim()).filter(Boolean)])];
       const note = (U.$("inspNote")?.value || "").trim();
@@ -1668,13 +1668,15 @@ window.AT_FLOWS = (() => {
         assemblyNumber: dossier?.assemblyNumber || r.assemblyNumber || "",
         fiscalPeriod:r.fiscalPeriod || dossier?.fiscalPeriod || "YEAR",
         reportCode:r.reportCode || r.id, checkedDocs,
+        paperDocumentsConfirmed: true,
+        paperDocumentsConfirmedAt: visaDate,
+        inspectedBy: window.currentUser?.name || U.roleLabel("INSPECTION", r.wilaya),
         heldAt,
         inspectionVisa: visa,
         visaDate,
         inspectionNote: note,
         extraFiles,
         qrPayload,
-        inspectedBy: window.currentUser?.name || U.roleLabel("INSPECTION", r.wilaya),
         issuerRole: U.roleLabel("INSPECTION", r.wilaya)
       });
 
@@ -1723,6 +1725,8 @@ window.AT_FLOWS = (() => {
           inspectionNote: note,
           inspectedBy: r.inspectedBy,
           issuerRole: r.issuerRole,
+          paperDocumentsConfirmed: true,
+          paperDocumentsConfirmedAt: visaDate,
           accreditation: assoc?.accreditation || "",
           qrImage: U.pvQrDataUrl(r),
           presidentName: r.presidentName || "",
@@ -2604,7 +2608,7 @@ window.AT_FLOWS = (() => {
     maskMemberNin, restoreMemberNames, addMember, editMemberEmail, removeMember, togglePaid, importMembers,
     viewArchiveFiles, requestGA, approveGA, sendRepSession, rescheduleGA, postponeGA, cancelGA, addAgenda, addDossierFiles, sendInvites, completeSession, viewDossier,
     addCand, decideCand, referCandAsAppeal, addAppeal, decideAppeal,
-    showAttachmentNames, openInspectionWorkbench, confirmAccreditation, canCorrect, versions, openCorrection, viewPV, switchPvSection, printPV, verifyVoteCode,
+    showAttachmentNames, openInspectionWorkbench, toggleInspectionArchiveConfirmation, confirmAccreditation, canCorrect, versions, openCorrection, viewPV, switchPvSection, printPV, verifyVoteCode,
     registerRepresentative, approveRepresentativeRequest, rejectRepresentativeRequest,
     registerEntity, toggleEntity, regenEntity, regenRepresentative,
     sendNotice, refreshNoticeRecipients, toggleNoticeRecipient, selectAllNoticeRecipients, toggleNoticeAssociation, selectAllNoticeAssociations, changeNoticeCategory, changeNoticeAssociation, changeNoticeDelivery, submitNotice,
