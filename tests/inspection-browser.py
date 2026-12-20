@@ -41,6 +41,24 @@ with sync_playwright() as pw:
     page.click('#loginForm button')
     page.wait_for_function("document.querySelector('#nationalShares')?.textContent.includes('225')")
     assert 'ملغاة' in page.inner_text('#mainContent') and '9.3٪' in page.inner_text('#nationalShares')
+    for role in ['INSPECTION','DJS-BUREAU']:
+        ev('r=>goAs(r)',role)
+        ev('AT_FLOWS.sendNotice()')
+        assert page.locator('select#noticeCategory').count()==0
+        assert page.is_visible('#noticeSearch')
+        assert page.locator('#noticeAssociationPicker input[type=checkbox]').count()>1
+        page.locator('#noticeAssociationPicker input[type=checkbox]').first.check()
+        assert not page.inner_text('#noticeAssociationSelectionCount').startswith('0 ')
+        assert ';' in page.input_value('#noticeEmails')
+        page.select_option('#noticeAssociationDelivery','MEMBERS')
+        assert page.is_visible('#noticeEntityPickerGroup')
+        assert not page.inner_text('#noticeAssociationSelectionCount').startswith('0 ')
+        page.locator('#noticeRecipients input[type=checkbox]').first.check()
+        assert ev('document.querySelector("#noticeEmails").value.length>0')
+        page.click('#modal .modal-close')
+    ev('goAs("ADMIN-ALL"); AT_FLOWS.sendNotice()')
+    assert page.locator('select#noticeCategory').count()==1
+    page.click('#modal .modal-close')
     ev('state.archive.push({...localRows("archive")[0], id:"ARC-NODATE", accreditedAt:"", inspectionVisa:"TEST"})')
     for role in ['INSPECTION','DJS-BUREAU','DJS-DIRECTOR']:
         ev('r=>goAs(r)',role)

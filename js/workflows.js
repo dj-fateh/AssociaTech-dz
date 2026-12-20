@@ -9,6 +9,7 @@ window.AT_FLOWS = (() => {
   const DEFAULT_MIN_VISA_LEN = 3;
   let noticeSelection = new Set();
   let noticeSelectionAssociation = "";
+  let noticeAssociationSelection = new Set();
   const busyActions = new Set();
 
   const findA = id => window.state?.associations?.find(a => a.id === id);
@@ -2262,11 +2263,15 @@ window.AT_FLOWS = (() => {
     });
   }
 
-  function noticeTargets(category) {
+  function noticeTargets(category, associationIds) {
     if (category === "MEMBERS") {
       const latest = new Map(window.App.vis(window.state.dossiers).map(dossier => [dossier.assocId, dossier]));
-      const associationId = U.$("noticeAssociation")?.value;
-      return [...latest.values()].filter(dossier => !associationId || dossier.assocId === associationId)
+      const hasAssociationFilter = Array.isArray(associationIds);
+      const selectedAssociationIds = hasAssociationFilter ? associationIds : (noticeAssociationSelection.size
+        ? [...noticeAssociationSelection] : [U.$("noticeAssociation")?.value].filter(Boolean));
+      return [...latest.values()].filter(dossier => hasAssociationFilter
+        ? selectedAssociationIds.includes(dossier.assocId)
+        : !selectedAssociationIds.length || selectedAssociationIds.includes(dossier.assocId))
         .flatMap(dossier => (dossier.members || []).map((member, index) => ({
         id: `${dossier.id}:${index}`, name: `${member.name} — ${dossier.assocName}`, wilaya: dossier.wilaya,
         email: member.email, member, dossier
@@ -2287,7 +2292,48 @@ window.AT_FLOWS = (() => {
     const category = U.$("noticeCategory")?.value;
     const targetBox = U.$("noticeRecipients");
     if (!targetBox) return;
+    const associationOnly = ["INSPECTION", "DJS-BUREAU"].includes(window.currentUser?.role);
     const associationMode = category === "ASSOCIATIONS";
+    if (associationOnly) {
+      const associations = noticeTargets("ASSOCIATIONS");
+      const query = (U.$("noticeSearch")?.value || "").trim().toLowerCase();
+      const filteredAssociations = associations.filter(assoc => !query || `${assoc.name} ${U.wName(assoc.wilaya)}`.toLowerCase().includes(query));
+      if (U.$("noticeCategoryGroup")) U.$("noticeCategoryGroup").style.display = "none";
+      U.$("noticeAssociationGroup").style.display = "none";
+      U.$("noticeDeliveryGroup").style.display = "";
+      U.$("noticeSearchGroup").style.display = "";
+      U.$("noticeSearchLabel").textContent = U.$("noticeAssociationDelivery").value === "MEMBERS" ? "بحث بالجمعية أو العضو" : "بحث باسم الجمعية أو الولاية";
+      U.$("noticeSearch").placeholder = U.$("noticeAssociationDelivery").value === "MEMBERS" ? "ابحث عن جمعية أو عضو" : "ابحث عن جمعية أو ولاية";
+      U.$("noticeAssociationPickerGroup").style.display = "";
+      U.$("noticeEntityPickerGroup").style.display = U.$("noticeAssociationDelivery").value === "MEMBERS" ? "" : "none";
+      const eligibleAssociations = filteredAssociations.filter(assoc => U.$("noticeAssociationDelivery").value === "MEMBERS" || assoc.email);
+      const allAssociationsChecked = eligibleAssociations.length > 0 && eligibleAssociations.every(assoc => noticeAssociationSelection.has(assoc.id));
+      U.$("noticeAssociationPicker").innerHTML =
+        `<label class="doc-check-item"><input type="checkbox" ${allAssociationsChecked ? "checked" : ""} onchange="AT_FLOWS.selectAllNoticeAssociations(this.checked)"><span>تحديد كل الجمعيات (${eligibleAssociations.length})</span></label>`
+        + (filteredAssociations.length ? filteredAssociations.map(assoc => `<label class="doc-check-item"><input type="checkbox" value="${U.esc(assoc.id)}" ${noticeAssociationSelection.has(assoc.id) ? "checked" : ""} ${U.$("noticeAssociationDelivery").value === "ASSOCIATION" && !assoc.email ? "disabled" : ""} onchange="AT_FLOWS.toggleNoticeAssociation(this.value,this.checked)"><span><b>${U.esc(assoc.name)}</b> — ${U.esc(U.wName(assoc.wilaya))}${assoc.email ? "" : " — لا يوجد بريد مسجل"}</span></label>`).join("") : `<div class="small muted">لا توجد جمعيات مطابقة للبحث.</div>`);
+
+      const selectedAssociations = associations.filter(assoc => noticeAssociationSelection.has(assoc.id));
+      if (U.$("noticeAssociationDelivery").value !== "MEMBERS") {
+        targetBox.innerHTML = "";
+        U.$("noticeEmails").value = selectedAssociations.map(assoc => assoc.email).filter(Boolean).join("; ");
+        U.$("noticeSelectionCount").textContent = `${selectedAssociations.length} جمعية محددة`;
+        U.$("noticeAssociationSelectionCount").textContent = `${selectedAssociations.length} جمعية محددة`;
+        return;
+      }
+
+      const members = noticeTargets("MEMBERS", selectedAssociations.map(assoc => assoc.id));
+      const filteredMembers = members.filter(row => !query || `${row.name} ${row.email || ""} ${U.wName(row.wilaya)}`.toLowerCase().includes(query));
+      const eligibleMembers = filteredMembers.filter(row => row.email);
+      const allMembersChecked = eligibleMembers.length > 0 && eligibleMembers.every(row => noticeSelection.has(row.id));
+      targetBox.innerHTML = `<label class="doc-check-item"><input type="checkbox" ${allMembersChecked ? "checked" : ""} onchange="AT_FLOWS.selectAllNoticeRecipients(this.checked)"><span>تحديد كل الأعضاء ذوي البريد (${eligibleMembers.length})</span></label>`
+        + (filteredMembers.length ? filteredMembers.map(row => `<label class="doc-check-item"><input type="checkbox" value="${U.esc(row.id)}" ${noticeSelection.has(row.id) ? "checked" : ""} ${row.email ? "" : "disabled"} onchange="AT_FLOWS.toggleNoticeRecipient(this.value,this.checked)"><span><b>${U.esc(row.name)}</b> — ${U.esc(row.email || "لا يوجد بريد مسجل")}</span></label>`).join("") : `<div class="small muted">لا يوجد أعضاء مطابقون للبحث.</div>`);
+      const selectedMembers = members.filter(row => noticeSelection.has(row.id) && row.email);
+      U.$("noticeEmails").value = selectedMembers.map(row => row.email).join("; ");
+      U.$("noticeSelectionCount").textContent = `${selectedMembers.length} عضو محدد`;
+      U.$("noticeAssociationSelectionCount").textContent = `${selectedAssociations.length} جمعية محددة`;
+      return;
+    }
+
     U.$("noticeSearchGroup").style.display = associationMode && U.$("noticeAssociationDelivery").value !== "MEMBERS" ? "none" : "";
     U.$("noticeEntityPickerGroup").style.display = associationMode && U.$("noticeAssociationDelivery").value !== "MEMBERS" ? "none" : "";
     U.$("noticeAssociationGroup").style.display = associationMode ? "" : "none";
@@ -2354,11 +2400,40 @@ window.AT_FLOWS = (() => {
 
   function selectAllNoticeRecipients(checked) {
     const category = U.$("noticeCategory")?.value;
-    const list = category === "ASSOCIATIONS" ? noticeTargets("MEMBERS") : noticeTargets(category);
+    const associationOnly = ["INSPECTION", "DJS-BUREAU"].includes(window.currentUser?.role);
+    const list = associationOnly
+      ? noticeTargets("MEMBERS", [...noticeAssociationSelection])
+      : category === "ASSOCIATIONS" ? noticeTargets("MEMBERS") : noticeTargets(category);
     const query = (U.$("noticeSearch")?.value || "").trim().toLowerCase();
     list.filter(x => !query || `${x.name || x.fullName} ${U.wName(x.wilaya)}`.toLowerCase().includes(query)).forEach(x => {
-      if (category === "ASSOCIATIONS" && !x.email) return;
+      if ((category === "ASSOCIATIONS" || associationOnly) && !x.email) return;
       if (checked) noticeSelection.add(x.id); else noticeSelection.delete(x.id);
+    });
+    refreshNoticeRecipients();
+  }
+
+  function toggleNoticeAssociation(id, checked) {
+    if (checked) noticeAssociationSelection.add(id);
+    else {
+      noticeAssociationSelection.delete(id);
+      const memberIds = new Set(noticeTargets("MEMBERS", [id]).map(row => row.id));
+      memberIds.forEach(memberId => noticeSelection.delete(memberId));
+    }
+    refreshNoticeRecipients();
+  }
+
+  function selectAllNoticeAssociations(checked) {
+    const query = (U.$("noticeSearch")?.value || "").trim().toLowerCase();
+    const matching = noticeTargets("ASSOCIATIONS")
+      .filter(assoc => (!query || `${assoc.name} ${U.wName(assoc.wilaya)}`.toLowerCase().includes(query)) &&
+        (U.$("noticeAssociationDelivery").value === "MEMBERS" || assoc.email));
+    matching.forEach(assoc => {
+      if (checked) noticeAssociationSelection.add(assoc.id);
+      else {
+        noticeAssociationSelection.delete(assoc.id);
+        new Set(noticeTargets("MEMBERS", [assoc.id]).map(row => row.id))
+          .forEach(memberId => noticeSelection.delete(memberId));
+      }
     });
     refreshNoticeRecipients();
   }
@@ -2367,15 +2442,18 @@ window.AT_FLOWS = (() => {
     if (!P.hasPerm("notices.send")) return window.UI.toast("غير مخوّل لإرسال إشعارات.", "err");
     noticeSelection = new Set();
     noticeSelectionAssociation = "";
+    noticeAssociationSelection = new Set();
     const national = window.App.isNat();
+    const associationOnly = ["INSPECTION", "DJS-BUREAU"].includes(window.currentUser?.role);
     const categories = national
       ? [["DJS-DIRECTOR", "المديريات الولائية"], ["INSPECTION", "المفتشيات"], ["DJS-BUREAU", "مكاتب الجمعيات"], ["REP", "الممثلون المعتمدون"], ["ASSOCIATIONS", "جمعية محددة"]]
       : [["ASSOCIATIONS", "جمعية محددة"]];
     window.UI.openModal("إرسال إشعار", `<form onsubmit="AT_FLOWS.submitNotice(event)">
-      <div class="form-group"><label class="form-label" for="noticeCategory">الفئة المستقبلة</label><select id="noticeCategory" class="form-input" onchange="AT_FLOWS.changeNoticeCategory()">${categories.map(([v,l]) => `<option value="${U.esc(v)}">${U.esc(l)}</option>`).join("")}</select></div>
+      ${associationOnly ? `<input type="hidden" id="noticeCategory" value="ASSOCIATIONS">` : `<div class="form-group" id="noticeCategoryGroup"><label class="form-label" for="noticeCategory">الفئة المستقبلة</label><select id="noticeCategory" class="form-input" onchange="AT_FLOWS.changeNoticeCategory()">${categories.map(([v,l]) => `<option value="${U.esc(v)}">${U.esc(l)}</option>`).join("")}</select></div>`}
       <div class="form-group" id="noticeAssociationGroup" style="display:none"><label class="form-label" for="noticeAssociationSearch">البحث عن جمعية</label><input id="noticeAssociationSearch" class="form-input" oninput="AT_FLOWS.refreshNoticeRecipients()" placeholder="اكتب اسم الجمعية أو الولاية"><label class="form-label" for="noticeAssociation" style="margin-top:8px">الجمعية</label><select id="noticeAssociation" class="form-input" onchange="AT_FLOWS.changeNoticeAssociation()"></select></div>
-      <div class="form-group" id="noticeDeliveryGroup" style="display:none"><label class="form-label" for="noticeAssociationDelivery">الإرسال إلى</label><select id="noticeAssociationDelivery" class="form-input" onchange="AT_FLOWS.changeNoticeDelivery()"><option value="ASSOCIATION">بريد الجمعية</option><option value="MEMBERS">أعضاء الجمعية</option></select></div>
       <div class="form-group" id="noticeSearchGroup"><label class="form-label" id="noticeSearchLabel" for="noticeSearch">بحث بالاسم أو الولاية</label><input id="noticeSearch" class="form-input" oninput="AT_FLOWS.refreshNoticeRecipients()" placeholder="اكتب للبحث"></div>
+      <div class="form-group" id="noticeDeliveryGroup" style="${associationOnly ? "" : "display:none"}"><label class="form-label" for="noticeAssociationDelivery">الإرسال إلى</label><select id="noticeAssociationDelivery" class="form-input" onchange="AT_FLOWS.changeNoticeDelivery()"><option value="ASSOCIATION">بريد الجمعية</option><option value="MEMBERS">أعضاء الجمعيات</option></select></div>
+      <div class="form-group" id="noticeAssociationPickerGroup" style="${associationOnly ? "" : "display:none"}"><label class="form-label" for="noticeAssociationPicker">الجمعيات</label><div id="noticeAssociationPicker" class="notice-recipient-list"></div><div id="noticeAssociationSelectionCount" class="small muted" style="margin-top:5px">0 جمعية محددة</div></div>
       <div class="form-group" id="noticeEntityPickerGroup"><label class="form-label" id="noticeEntityPickerLabel">اختيار جهة واحدة أو أكثر أو الكل</label><div id="noticeRecipients" class="notice-recipient-list"></div><div id="noticeSelectionCount" class="small muted" style="margin-top:5px">0 جهة محددة</div></div>
       <div class="form-group"><label class="form-label" for="noticeEmails">البريد المستهدف</label><textarea id="noticeEmails" class="form-input" rows="3" readonly></textarea></div>
       <div class="form-group"><label class="form-label" for="noticeTitle">عنوان الإشعار</label><input id="noticeTitle" class="form-input" required></div>
@@ -2453,6 +2531,7 @@ window.AT_FLOWS = (() => {
 
   function changeNoticeCategory() {
     noticeSelection = new Set();
+    noticeAssociationSelection = new Set();
     if (U.$("noticeSearch")) U.$("noticeSearch").value = "";
     refreshNoticeRecipients();
   }
@@ -2475,24 +2554,28 @@ window.AT_FLOWS = (() => {
     return runGuarded("submitNotice", async () => {
       if (!P.hasPerm("notices.send")) return;
       const category = U.$("noticeCategory")?.value;
+      const associationOnly = ["INSPECTION", "DJS-BUREAU"].includes(window.currentUser?.role);
       const associationMode = category === "ASSOCIATIONS";
-      const association = associationMode
-        ? noticeTargets("ASSOCIATIONS").find(row => row.id === U.$("noticeAssociation")?.value)
-        : null;
-      const isMember = associationMode && U.$("noticeAssociationDelivery")?.value === "MEMBERS";
-      const selected = associationMode
+      const isMember = (associationMode || associationOnly) && U.$("noticeAssociationDelivery")?.value === "MEMBERS";
+      const selectedAssociations = associationOnly
+        ? noticeTargets("ASSOCIATIONS").filter(row => noticeAssociationSelection.has(row.id))
+        : associationMode
+          ? noticeTargets("ASSOCIATIONS").filter(row => row.id === U.$("noticeAssociation")?.value)
+          : [];
+      const association = selectedAssociations[0] || null;
+      const selected = (associationMode || associationOnly)
         ? isMember
-          ? noticeTargets("MEMBERS").filter(row => noticeSelection.has(row.id) && row.email)
-          : association ? [association] : []
+          ? noticeTargets("MEMBERS", selectedAssociations.map(row => row.id)).filter(row => noticeSelection.has(row.id) && row.email)
+          : selectedAssociations.filter(row => row.email)
         : noticeTargets(category).filter(row => noticeSelection.has(row.id));
       const title = (U.$("noticeTitle")?.value || "").trim();
       const body = (U.$("noticeBody")?.value || "").trim();
       if (!selected.length || !title || !body) return window.UI.toast("حدد جمعية أو مستلماً واحداً على الأقل وأدخل العنوان والنص.", "err");
       const routing = await M.getNoticeRouting();
       if (!routing.ok) return window.UI.toast(`تعذّر تحديد وضع البريد (${routing.error}).`, "err");
-      const clubs = isMember ? [association.id] : [];
+      const clubs = isMember ? selectedAssociations.map(row => row.id) : [];
       if (isMember) selected.forEach(row => { row.member.mailId ||= U.uid("MEM"); });
-      const targets = associationMode ? [`ASSOC:${association.id}`]
+      const targets = associationMode || associationOnly ? selectedAssociations.map(row => `ASSOC:${row.id}`)
         : selected.map(recipient => `ENTITY:${recipient.id}`);
       for (const target of targets) {
         S.notify(title, body, target);
@@ -2501,7 +2584,7 @@ window.AT_FLOWS = (() => {
       await S.saveState({ clubs, governance: true, audit: true });
       let failures = 0;
       for (const recipient of selected) {
-        const kind = associationMode ? (isMember ? "members" : "association")
+        const kind = associationMode || associationOnly ? (isMember ? "members" : "association")
           : category === "REP" ? "representative" : entityNoticeKind[recipient.type];
         const target = isMember ? noticeTarget("members", recipient.member, {
           id: recipient.member.mailId, assocId: recipient.dossier.assocId, dossierId: recipient.dossier.id, wilaya: recipient.wilaya
@@ -2524,7 +2607,7 @@ window.AT_FLOWS = (() => {
     showAttachmentNames, openInspectionWorkbench, confirmAccreditation, canCorrect, versions, openCorrection, viewPV, switchPvSection, printPV, verifyVoteCode,
     registerRepresentative, approveRepresentativeRequest, rejectRepresentativeRequest,
     registerEntity, toggleEntity, regenEntity, regenRepresentative,
-    sendNotice, refreshNoticeRecipients, toggleNoticeRecipient, selectAllNoticeRecipients, changeNoticeCategory, changeNoticeAssociation, changeNoticeDelivery, submitNotice,
+    sendNotice, refreshNoticeRecipients, toggleNoticeRecipient, selectAllNoticeRecipients, toggleNoticeAssociation, selectAllNoticeAssociations, changeNoticeCategory, changeNoticeAssociation, changeNoticeDelivery, submitNotice,
     installDemoModel, restorePreviousModel
   };
 })();
